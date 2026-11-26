@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.245
+  MirrorFilter Web — VERSION 5.247
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -974,6 +974,7 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
       <div class="ibox" style="margin-top:10px"><strong>Restore points.</strong> MirrorFilter keeps the last <span id="bkMax">8</span> in-browser restore points automatically, and takes one before anything risky. They live in this browser — for off-machine safety use an <strong>Everything</strong> folder above. Load any of them from <strong>② Restore</strong> below.
         <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
           <button class="sh-btn" onclick="backupNowFromButton()" data-tip="Saves an in-browser restore point now, and writes to your Everything folders">💾 Save a restore point now</button>
+          <button class="sh-btn" onclick="showStallHelp('')" data-tip="Saving or Auto-Tier appearing to hang? Three steps that fix the usual cause.">🚨 Saving not working?</button>
         </div>
       </div>
       <div id="diskBackupCtl" style="display:none"></div>
@@ -33415,6 +33416,15 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.247',changes:[
+    'A stalled Save or Auto-Tier now opens a RECOVERY DIALOG instead of a toast that scrolls away. It leads with \u201CYour filter is safe \u2014 it lives in this browser\u2019s storage, not in that folder\u201D, explains that browsers revoke folder access after days away, and lists the three steps: hard refresh, Change folder / Re-link in Saving Your Work, then re-pick the SAME folders and accept the permission prompt.',
+    'A \u201CTake me there\u201D button jumps straight to Saving Your Work, and the dialog notes the fallback \u2014 Export with no folder linked just downloads the .filter, so your work can always be got out.',
+    'Also reachable any time from a \u201C\uD83D\uDEA8 Saving not working?\u201D button in Saving Your Work, rather than only appearing after something has already gone wrong.'
+  ]},
+  {v:'5.246',changes:[
+    'A busy state can no longer stick forever. Browsers revoke File System Access permission after a few days away, and the re-request can then sit unresolved \u2014 Quick-Save and Auto-Tier appeared to loop endlessly. They were actually waiting on a permission grant that was never going to arrive; the 5.241 busy banner just made a long-standing silent failure visible.',
+    'After 20 seconds the banner clears itself, the status reads \u201CStalled \u2014 folder permission may have lapsed\u201D, and a message explains the fix: Resources \u2192 Saving Your Work \u2192 Change folder / Re-link. Nothing is ever lost \u2014 your filter lives in browser storage, not in that folder.'
+  ]},
   {v:'5.245',changes:[
     'Cancel / Add now sit at the TOP of the BaseType, Class and Mod pickers, directly under the search box, and stay stuck there while you scroll. With a long list \u2014 116 BaseTypes on a Unique rule is normal \u2014 committing a selection meant scrolling past the entire list to find the button. The \u201CSelected:\u201D chips moved up with them, so what you picked and the button that commits it are in the same place.',
     'Fixed two double-escaped strings that printed raw escape codes on screen: the status bar read \u201CReady \\u2713\u201D instead of a tick, and loading the example filter toasted \u201CAdamg\\u2019s example filter \\u2014 explore\u2026\u201D. The source contained a literal backslash-u sequence rather than the character.'
@@ -43994,7 +44004,62 @@ let _lastStatusBase='Ready \u2713';
 // Any status containing one of these is WORK IN PROGRESS -- the user should
 // pause rather than keep editing into a half-finished operation.
 const _BUSY_RE=/Fetching|Saving|Exporting|Importing|Auto-Tier\u2026|\u2026$/i;
+// ── Stalled-operation recovery dialog ─────────────────────────────────────
+// Shown when Save / Auto-Tier stalls, and from a button in Saving Your Work.
+// The cause is almost always a lapsed folder permission after days away, and
+// the fix is three steps -- so state them rather than leaving the user to
+// guess at an operation that appears to hang.
+function showStallHelp(reason){
+  if(document.getElementById('mfStallHelp'))return;
+  const ov=document.createElement('div');
+  ov.id='mfStallHelp';
+  ov.style.cssText='position:fixed;inset:0;z-index:10050;background:rgba(0,0,0,.62);'
+    +'display:flex;align-items:center;justify-content:center;padding:20px';
+  ov.innerHTML=
+    '<div style="max-width:560px;width:100%;background:var(--panel);border:1px solid var(--accent);'
+      +'border-radius:10px;box-shadow:var(--shadow);overflow:hidden">'
+    +'<div style="padding:11px 18px;background:rgba(var(--accent-rgb),.12);border-bottom:1px solid rgba(var(--accent-rgb),.3);'
+      +'font-weight:800;color:var(--accent);font-size:14px">\u26A0 That didn\u2019t finish</div>'
+    +'<div style="padding:16px 18px">'
+      +'<div style="font-size:12.5px;line-height:1.6;color:var(--text2)">'
+        +(reason?('<div style="color:var(--text3);margin-bottom:7px">'+esc(reason)+'</div>'):'')
+        +'<strong style="color:var(--text)">Your filter is safe.</strong> It lives in this browser\u2019s storage, '
+        +'not in that folder \u2014 nothing has been lost.'
+        +'<div style="margin-top:8px">Browsers revoke folder access after a few days away, and the re-request can '
+        +'sit unanswered. That looks like the tool hanging. These three steps fix it:</div></div>'
+      +'<div style="display:grid;grid-template-columns:auto 1fr;gap:9px 11px;margin-top:12px;font-size:12.5px;line-height:1.55;align-items:baseline">'
+        +'<span style="font-weight:800;color:var(--accent)">1.</span><span>Hard refresh the page \u2014 <strong>Ctrl+Shift+R</strong>.</span>'
+        +'<span style="font-weight:800;color:var(--accent)">2.</span><span>Open <strong>Resources \u2192 Saving Your Work</strong> and click <strong>Change folder\u2026</strong> on the backup folder, and <strong>Re-link</strong> on each save location.</span>'
+        +'<span style="font-weight:800;color:var(--accent)">3.</span><span>Pick the <em>same</em> folders again. Accept the browser\u2019s permission prompt \u2014 that is what restores access.</span>'
+      +'</div>'
+      +'<div class="tip-box" style="margin-top:12px">Still stuck afterwards? Use <strong>Export</strong> \u2014 with no folder linked it downloads the <code>.filter</code> to your Downloads folder, so you can always get your work out.</div>'
+      +'<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
+        +'<button class="sh-btn" style="background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:800" '
+          +'onclick="document.getElementById(\'mfStallHelp\').remove();switchTab(\'settings\');setTimeout(()=>scrollToSaveStage(\'stageSave\'),250)">Take me there</button>'
+        +'<button class="sh-btn" onclick="document.getElementById(\'mfStallHelp\').remove()">Dismiss</button>'
+      +'</div>'
+    +'</div></div>';
+  ov.addEventListener('click',e=>{ if(e.target===ov)ov.remove(); });
+  document.body.appendChild(ov);
+}
+
+let _busyTimer=null;
 function _setBusyUI(msg,on){
+  // A busy state must never be able to stick. Browsers revoke File System
+  // Access permission after a few days away, and the permission request can
+  // then sit unresolved -- which looked like an infinite loop once 5.241
+  // started showing the busy banner. After 20s we clear it and say what to do
+  // rather than spinning forever.
+  if(_busyTimer){clearTimeout(_busyTimer);_busyTimer=null;}
+  if(on){
+    _busyTimer=setTimeout(()=>{
+      _setBusyUI('',false);
+      try{
+        setStatus('Stalled \u2014 folder permission may have lapsed');
+        showStallHelp(msg?('Stalled on: '+msg):'');
+      }catch(_){ }
+    },20000);
+  }
   const sb=document.getElementById('statusBar');
   if(sb)sb.classList.toggle('busy',!!on);
   const w=document.getElementById('mfWorking');
