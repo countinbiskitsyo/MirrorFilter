@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.247
+  MirrorFilter Web — VERSION 5.248
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -33416,6 +33416,11 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.248',changes:[
+    'FIXED the real cause of the stall being unfixable: a save location showed \u2713 as long as a handle OBJECT existed, even after the browser revoked permission \u2014 so a dead folder looked healthy and offered no way to repair it. Each location now probes its LIVE permission and shows \u26a0 when access is gone.',
+    'The \uD83D\uDCC1 Re-link button is now on EVERY location, not just ones with a missing handle. That was the gap: the folder most needing a re-link was the one that still looked fine.',
+    'Corrected the recovery dialog. It said to use \u201CChange folder\u2026\u201D, which no longer exists \u2014 it was removed along with the separate Back up stage in 5.233. It now gives the real path: Resources \u2192 Start Here \u2192 Saving Your Work \u2192 \u2460 Save \u2192 Multi-Location Save, then Re-link each folder, and notes that a folder can show \u2713 and still be stale.'
+  ]},
   {v:'5.247',changes:[
     'A stalled Save or Auto-Tier now opens a RECOVERY DIALOG instead of a toast that scrolls away. It leads with \u201CYour filter is safe \u2014 it lives in this browser\u2019s storage, not in that folder\u201D, explains that browsers revoke folder access after days away, and lists the three steps: hard refresh, Change folder / Re-link in Saving Your Work, then re-pick the SAME folders and accept the permission prompt.',
     'A \u201CTake me there\u201D button jumps straight to Saving Your Work, and the dialog notes the fallback \u2014 Export with no folder linked just downloads the .filter, so your work can always be got out.',
@@ -42454,14 +42459,18 @@ function renderMultiSaveLocations(){
   div.innerHTML=locs.map((loc,i)=>{
     const scope=loc.scope||'all';
     const optsHtml=SCOPE_OPTIONS.map(([v,label])=>'<option value="'+v+'"'+(v===scope?' selected':'')+'>'+esc(label)+'</option>').join('');
-    const linked=!!loc.handle;
+    // A tick used to mean only "a handle object exists". After the browser
+    // revokes access the handle is still there, so a dead location looked
+    // healthy. _mslPerm is filled in asynchronously just below.
+    const perm=loc._permOK;
+    const linked=!!loc.handle && perm!==false;
     return '<div class="sli" style="flex-wrap:wrap;gap:6px">'
       +'<span class="sli-lbl" style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1 1 100%" data-tip="'+esc(loc.path)+'">'
         +(linked?'<span style="color:var(--green)">\u2713</span> ':'<span style="color:#e87820">\u26a0</span> ')
         +esc(loc.path)
         +(linked?'':'<span style="color:#e87820;font-size:10.5px"> \u2014 folder not linked on this PC, nothing is written here. Re-link \u2192</span>')
       +'</span>'
-      +(linked?'':'<button class="sh-btn" onclick="relinkMultiSaveLocation('+i+')" data-tip="Pick this folder again on this PC">\uD83D\uDCC1 Re-link</button>')
+      +'<button class="sh-btn" onclick="relinkMultiSaveLocation('+i+')" data-tip="Pick this folder again \u2014 use this if saving stalls, which usually means the browser revoked access while you were away">\uD83D\uDCC1 Re-link</button>'
       // Browsers never expose a folder's absolute path -- the File System
       // Access API deliberately withholds it, so the folder NAME is all any
       // web app can read. This lets the full path be recorded by hand once.
@@ -42472,6 +42481,18 @@ function renderMultiSaveLocations(){
   }).join('');
   // Wire the path notes. Saved on blur rather than per keystroke so typing a
   // long path doesn't hit IndexedDB on every character.
+  // Probe each handle's live permission; re-render once if anything changed.
+  (async()=>{
+    let changed=false;
+    for(const l of locs){
+      if(!l.handle||!l.handle.queryPermission){continue;}
+      try{
+        const ok=(await l.handle.queryPermission({mode:'readwrite'}))==='granted';
+        if(l._permOK!==ok){l._permOK=ok;changed=true;}
+      }catch(_){ if(l._permOK!==false){l._permOK=false;changed=true;} }
+    }
+    if(changed)renderMultiSaveLocations();
+  })();
   div.querySelectorAll('.mslNote').forEach(inp=>{
     inp.addEventListener('blur',()=>{
       const i=+inp.dataset.i, l=(S.multiSaveLocations||[])[i];
@@ -44029,8 +44050,8 @@ function showStallHelp(reason){
         +'sit unanswered. That looks like the tool hanging. These three steps fix it:</div></div>'
       +'<div style="display:grid;grid-template-columns:auto 1fr;gap:9px 11px;margin-top:12px;font-size:12.5px;line-height:1.55;align-items:baseline">'
         +'<span style="font-weight:800;color:var(--accent)">1.</span><span>Hard refresh the page \u2014 <strong>Ctrl+Shift+R</strong>.</span>'
-        +'<span style="font-weight:800;color:var(--accent)">2.</span><span>Open <strong>Resources \u2192 Saving Your Work</strong> and click <strong>Change folder\u2026</strong> on the backup folder, and <strong>Re-link</strong> on each save location.</span>'
-        +'<span style="font-weight:800;color:var(--accent)">3.</span><span>Pick the <em>same</em> folders again. Accept the browser\u2019s permission prompt \u2014 that is what restores access.</span>'
+        +'<span style="font-weight:800;color:var(--accent)">2.</span><span>Go to <strong>Resources \u2192 Start Here \u2192 Saving Your Work \u2192 \u2460 Save \u2192 Multi-Location Save</strong>.</span>'
+        +'<span style="font-weight:800;color:var(--accent)">3.</span><span>Click <strong>\uD83D\uDCC1 Re-link</strong> on each folder listed and pick the <em>same</em> folder again, accepting the browser\u2019s permission prompt. That is what restores access.<div style="color:var(--text3);margin-top:3px">A folder can show \u2713 and still be stale \u2014 re-link it anyway.</div></span>'
       +'</div>'
       +'<div class="tip-box" style="margin-top:12px">Still stuck afterwards? Use <strong>Export</strong> \u2014 with no folder linked it downloads the <code>.filter</code> to your Downloads folder, so you can always get your work out.</div>'
       +'<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
