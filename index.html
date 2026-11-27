@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.250
+  MirrorFilter Web — VERSION 5.251
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -191,6 +191,7 @@ body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,san
    to belong to Back up; backing up is now part of saving (a location set to
    "Everything" writes the full backup). */
 #stageSave{--stage:#5ac88a;--stage-rgb:90,200,138}
+#stageBackup{--stage:#e0b050;--stage-rgb:224,176,80}
 #stageBackup{--stage:#e0b050;--stage-rgb:224,176,80}
 #stageRestore{--stage:#5a9cf5;--stage-rgb:90,156,245}
 #stageSave .sh-btn,#stageBackup .sh-btn,#stageRestore .sh-btn{
@@ -811,7 +812,7 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
         <div style="padding:16px 18px">
 
           <div style="font-size:12.5px;line-height:1.55;color:var(--text2);margin-bottom:13px">
-            Your filter lives <strong style="color:var(--text)">inside this browser</strong>, not in a file. Clearing browsing data or moving to a new PC <strong style="color:#e87820">deletes it — no cloud copy, no recovery</strong><strong style="color:#5ac88a">…unless you save to an Everything folder.</strong>
+            Your filter lives <strong style="color:var(--text)">inside this browser</strong>, not in a file. Clearing browsing data or moving to a new PC <strong style="color:#e87820">deletes it — no cloud copy, no recovery</strong><strong style="color:#5ac88a">…unless you ② Back up.</strong>
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px">
@@ -825,9 +826,17 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
             </div>
 
             
-            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" data-tip="Go to Saving Your Work → ② Restore" style="background:var(--card);border:1px solid #5a9cf544;border-left:3px solid #5a9cf5;border-radius:8px;padding:11px 13px;cursor:pointer">
+            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageBackup')" data-tip="Go to Saving Your Work → ② Back up" style="background:var(--card);border:1px solid #e0b05044;border-left:3px solid #e0b050;border-radius:8px;padding:11px 13px;cursor:pointer">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
-                <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:13px">2</span>
+                <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e0b050;color:#1a1205;font-weight:800;font-size:13px">2</span>
+                <span style="font-weight:800;font-size:13px;color:#e0b050">Back up</span>
+              </div>
+              <div style="font-size:12px;line-height:1.5;color:var(--text2)">A full copy of everything. <strong style="color:var(--text)">Do this first.</strong></div>
+            </div>
+
+            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" data-tip="Go to Saving Your Work → ③ Restore" style="background:var(--card);border:1px solid #5a9cf544;border-left:3px solid #5a9cf5;border-radius:8px;padding:11px 13px;cursor:pointer">
+              <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
+                <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:13px">3</span>
                 <span style="font-weight:800;font-size:13px;color:#5a9cf5">Restore</span>
               </div>
               <div style="font-size:12px;line-height:1.5;color:var(--text2)">Bring your work back, or move PCs.</div>
@@ -836,7 +845,7 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
           </div>
 
           <div style="margin-top:12px;font-size:11.5px;color:var(--text2)">
-            <strong style="color:#5ac88a">Saving the .filter is not a backup</strong> — it holds rules only, not your tiers or sections. Only an <strong style="color:#5ac88a">Everything</strong> save folder does that.
+            <strong style="color:#5ac88a">Saving the .filter is not a backup</strong> — it holds rules only, not your tiers or sections. Only <strong style="color:#e0b050">② Back up</strong> does that.
           </div>
 
         </div>
@@ -926,11 +935,12 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
     </div>
     <div class="ss-body" id="ss-saving-body" style="display:none">
       <div class="save-pulse" style="border:1px solid var(--accent);border-radius:10px;padding:14px 16px;margin-bottom:18px;background:rgba(var(--accent-rgb),.06)">
-        <div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:8px">💾 Save &amp; Restore</div>
+        <div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:8px">💾 Save, Back up &amp; Restore</div>
         <div style="display:flex;flex-direction:column;gap:9px;font-size:12.5px;line-height:1.5">
           <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#5ac88a;color:#08160e;font-weight:800;font-size:15px">1</span><span><strong style="color:#5ac88a">Save</strong> — write the <code>.filter</code> to disk. <span role="button" tabindex="0" onclick="scrollToSaveStage('stageSave')" style="color:var(--accent);text-decoration:underline;cursor:pointer">go</span></span></div>
           
-          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:15px">2</span><span><strong style="color:#5a9cf5">Restore</strong> — load a backup back in one click. <span role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" style="color:var(--accent);text-decoration:underline;cursor:pointer">go</span></span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e0b050;color:#1a1205;font-weight:800;font-size:15px">2</span><span><strong style="color:#e0b050">Back up</strong> — a full copy you can restore from. <span style="cursor:pointer;text-decoration:underline;color:var(--text3)" onclick="scrollToSaveStage('stageBackup')">go</span></span></div>
+          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:15px">3</span><span><strong style="color:#5a9cf5">Restore</strong> — load a backup back in one click. <span role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" style="color:var(--accent);text-decoration:underline;cursor:pointer">go</span></span></div>
         </div>
       </div>
 
@@ -941,6 +951,10 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:14px">1</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Save — your game-ready .filter</span></div>
         <p style="font-size:12.5px">Your work auto-saves in the browser as you edit. <strong>Export</strong> / <strong>Quick-Save</strong> writes the <code>.filter</code> the game reads into your Path of Exile 2 folder.</p>
         <div id="saveDestCtl"></div>
+      <details style="margin-top:12px;border:1px dashed var(--border2);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.15)">
+        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--stage)">⚙ Optional — make Save and Back up automatic</summary>
+        <div class="ibox" style="margin-top:9px">Link a folder and MirrorFilter writes there on every save, so you never touch a download. Entirely optional: with no folder linked, Save downloads the <code>.filter</code> and Back up downloads the full backup — both still work.</div>
+
         <div id="multiSaveSetup" style="margin-top:12px;padding:14px;border:1px solid rgba(var(--stage-rgb),.35);border-radius:10px;background:rgba(var(--stage-rgb),.04)">
           <div style="font-size:13.5px;font-weight:700;color:var(--stage);margin-bottom:8px">📍 Multi-Location Save</div>
           <div class="ibox" style="margin-bottom:8px">Add up to 4 folders and every save writes to all of them. Each folder has a dropdown for <em>what</em> goes there:
@@ -970,19 +984,25 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
            folder was duplicated work. Two pieces still earn their place and
            move here: the section-health monitor, and a manual restore point
            for "I'm about to do something risky". -->
-      <div id="healthMonitor" style="margin:12px 0"></div>
-      <div class="ibox" style="margin-top:10px"><strong>Restore points.</strong> MirrorFilter keeps the last <span id="bkMax">8</span> in-browser restore points automatically, and takes one before anything risky. They live in this browser — for off-machine safety use an <strong>Everything</strong> folder above. Load any of them from <strong>② Restore</strong> below.
-        <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
-          <button class="sh-btn" onclick="backupNowFromButton()" data-tip="Saves an in-browser restore point now, and writes to your Everything folders">💾 Save a restore point now</button>
-          <button class="sh-btn" style="border-color:var(--green);color:var(--green)" onclick="downloadFullBackup()" data-tip="Downloads a complete restorable backup to your Downloads folder. Needs no folder permission, so it works even when saving to a folder is failing.">📥 Download full backup</button>
-          <button class="sh-btn" onclick="showStallHelp('')" data-tip="Saving or Auto-Tier appearing to hang? Three steps that fix the usual cause.">🚨 Saving not working?</button>
-        </div>
-      </div>
-      <div id="diskBackupCtl" style="display:none"></div>
+      </details>
 
-      <!-- ───────────── STAGE ② RESTORE ───────────── -->
+      </div>
+
+      <!-- ───────────── STAGE ② BACK UP ───────────── -->
+      <div id="stageBackup" style="margin-bottom:22px">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">2</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Back up — a full copy you can restore from</span></div>
+        <p style="font-size:12.5px">The <code>.filter</code> holds rules only. A backup holds <em>everything</em> — rules, sections, tiers, custom BaseTypes, custom conditions, custom sounds, build toggles and layout. It is the only file that can rebuild your editor.</p>
+        <div class="tip-box" style="margin-top:8px"><strong style="color:var(--accent)">The button below never fails.</strong> It downloads straight to your Downloads folder using no folder permission at all, so it works even when folder saving does not.</div>
+        <div style="display:flex;gap:8px;margin:11px 0;flex-wrap:wrap">
+          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800" onclick="downloadFullBackup()" data-tip="Complete restorable backup, straight to Downloads. No folder permission needed.">📥 Download full backup</button>
+          <button class="sh-btn" onclick="backupNowFromButton()" data-tip="Saves an in-browser restore point, and writes to any linked Everything folder">💾 Save a restore point</button>
+          <button class="sh-btn" onclick="showStallHelp('')" data-tip="Saving appearing to hang? What to do.">🚨 Saving not working?</button>
+        </div>
+        <div id="healthMonitor" style="margin:12px 0"></div>
+        <div class="ibox"><strong>Restore points.</strong> MirrorFilter keeps the last <span id="bkMax">8</span> in-browser restore points automatically and takes one before anything risky. They live in this browser — for off-machine safety use <strong>Download full backup</strong> above. Load any of them from <strong>③ Restore</strong> below.</div>
+        <div id="diskBackupCtl" style="display:none"></div>
       <div id="stageRestore">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:14px">2</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Restore — load a backup back</span></div>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:14px">3</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Restore — load a backup back</span></div>
         <p style="font-size:12.5px">Pick a saved backup and load it. Your current state is backed up first, so it's always reversible.</p>
         <div class="tip-box" style="margin-bottom:8px"><strong style="color:var(--accent)">From your backup folder?</strong> Backups are <code>mirrorfilter-backup-DATE_TIME.json</code> — newest = latest date. (The <code>.filter</code>/<code>.meta.json</code> there are the game files, not full backups — load a <code>.filter</code> via <strong>Import</strong> at the top.)</div>
         <div id="restoreFolderHint" style="margin-bottom:8px"></div>
@@ -33429,6 +33449,12 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.251',changes:[
+    'Saving Your Work rebuilt around the three things you actually DO: \u2460 Save the .filter, \u2461 Back up a full copy, \u2462 Restore from one. Each stage now leads with a button that works with no setup \u2014 Save downloads the .filter if no folder is linked, Back up downloads the full backup using no folder permission at all.',
+    'Folder setup is demoted to a collapsed \u201C\u2699 Optional \u2014 make Save and Back up automatic\u201D panel inside \u2460 Save. It used to be the first thing you met, which framed a convenience as a requirement. Linking a folder still writes on every save and lands the file where the game reads it; it is just no longer the price of entry.',
+    'Back up returns as a real stage rather than a folder to configure. The difference matters: the .filter holds rules only, while a backup holds tiers, custom BaseTypes, conditions, sounds, build toggles and layout \u2014 the only file that can rebuild your editor.',
+    'Welcome box is three cards again, matching the three stages.'
+  ]},
   {v:'5.250',changes:[
     'NEW \u2014 \uD83D\uDCE5 Download full backup, in Saving Your Work and in the stall dialog. Writes a complete restorable snapshot straight to your Downloads folder: rules, sections, tiers, custom BaseTypes, custom conditions, custom sounds, build toggles, UI layout and save locations.',
     'It deliberately uses a plain browser download rather than the File System Access API, so NO folder permission is involved \u2014 it works even when folder saving is failing. That makes it a true escape hatch: the .filter fallback only carries rules, this carries everything.',
@@ -33906,7 +33932,7 @@ const CHANGELOG=[
     'Cancelling the folder picker is now silent (no error toast).'
   ]},
   {v:'5.156',changes:[
-    'Reorganized everything about protecting your work into ONE place: Resources → Saving Your Work now flows as three clearly separated stages — ① Save (your game .filter, with Multi-Location Save), ② Back up (snapshots of your whole editor state, in-browser and on disk), and ② Restore (load any backup back). The old separate "Backups & Filter Health" section was folded in, removing the overlap and back-and-forth.',
+    'Reorganized everything about protecting your work into ONE place: Resources → Saving Your Work now flows as three clearly separated stages — ① Save (your game .filter, with Multi-Location Save), ② Back up (snapshots of your whole editor state, in-browser and on disk), and ③ Restore (load any backup back). The old separate "Backups & Filter Health" section was folded in, removing the overlap and back-and-forth.',
     'First-run prompt: if you haven\u2019t set up any off-browser protection yet, MirrorFilter now offers, right at the start, to pick a backup folder you control — one click and you\u2019re protected. You can choose "remind me later" or "no thanks", and change it anytime.',
     'Restore is now its own clearly-labeled step, including a new "Restore from a backup file…" button that loads a mirrorfilter-autobackup.json you pick off disk.',
     'Trimmed the wordiness and removed the redundant duplicate links that pointed to the same place; Save, Back up, and Restore each now have a single clear destination.'
