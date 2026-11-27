@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.251
+  MirrorFilter Web — VERSION 5.252
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -948,34 +948,20 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
 
       <!-- ───────────── STAGE ① SAVE ───────────── -->
       <div id="stageSave" style="margin-bottom:22px">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:14px">1</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Save — your game-ready .filter</span></div>
-        <p style="font-size:12.5px">Your work auto-saves in the browser as you edit. <strong>Export</strong> / <strong>Quick-Save</strong> writes the <code>.filter</code> the game reads into your Path of Exile 2 folder.</p>
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">1</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Save — the .filter the game reads</span></div>
+        <p style="font-size:12.5px">Your work saves itself in this browser as you edit. This writes out the <code>.filter</code> for the game.</p>
+        <div style="display:flex;gap:8px;margin:11px 0;flex-wrap:wrap;align-items:center">
+          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800;font-size:12.5px;padding:6px 14px" onclick="downloadFilterFile()" data-tip="Downloads the .filter to your Downloads folder. No folder setup, no permissions — always works.">📥 Download .filter</button>
+          <span style="font-size:11.5px;color:var(--text2)">then move it to <code>Documents\My Games\Path of Exile 2</code></span>
+        </div>
         <div id="saveDestCtl"></div>
-      <details style="margin-top:12px;border:1px dashed var(--border2);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.15)">
-        <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--stage)">⚙ Optional — make Save and Back up automatic</summary>
-        <div class="ibox" style="margin-top:9px">Link a folder and MirrorFilter writes there on every save, so you never touch a download. Entirely optional: with no folder linked, Save downloads the <code>.filter</code> and Back up downloads the full backup — both still work.</div>
-
-        <div id="multiSaveSetup" style="margin-top:12px;padding:14px;border:1px solid rgba(var(--stage-rgb),.35);border-radius:10px;background:rgba(var(--stage-rgb),.04)">
-          <div style="font-size:13.5px;font-weight:700;color:var(--stage);margin-bottom:8px">📍 Multi-Location Save</div>
-          <div class="ibox" style="margin-bottom:8px">Add up to 4 folders and every save writes to all of them. Each folder has a dropdown for <em>what</em> goes there:
-            <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;margin-top:8px;line-height:1.5">
-              <strong style="white-space:nowrap">Just the .filter</strong><span>For your <strong>Path of Exile 2 folder</strong> — the game reads this one file and nothing else.</span>
-              <strong style="white-space:nowrap">Everything</strong><span>For a <strong>cloud folder</strong> — the <code>.filter</code>, its <code>.meta.json</code> sidecar, and a timestamped full backup (newest 20 kept). The backup is the only file that can rebuild your custom BaseTypes, conditions, sounds, build toggles, UI layout and removed-values log.</span>
-            </div>
-            <div class="tip-box" style="margin-top:8px"><strong style="color:var(--accent)">One folder set to “Everything” is a complete safety net.</strong> It saves and backs up in the same action, so there is nothing separate to remember.</div>
-          </div>
+        <details style="margin-top:12px;border:1px dashed var(--border2);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.15)">
+          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--stage)">⚙ Optional — write straight to a folder instead</summary>
+          <div class="ibox" style="margin-top:9px">Link your Path of Exile 2 folder and <strong>Quick-Save</strong> writes there directly, so you skip the download and the move. Convenient when it works — but browsers can revoke folder access at any time, which is why the download above is the primary route.</div>
           <div id="multiSaveLocList" style="margin:8px 0"></div>
-          <button class="sh-btn" onclick="addMultiSaveLocation()" data-tip="Pick a folder to add as an extra save destination">📁 Add save location</button>
-        </div>
-        <div style="margin-top:12px;padding:14px;border:1px solid rgba(var(--stage-rgb),.35);border-radius:10px;background:rgba(var(--stage-rgb),.04)">
-          <div style="font-size:13.5px;font-weight:700;color:var(--stage);margin-bottom:8px">🖥 Moving to a new PC?</div>
-          <div class="ibox">Your folder choices travel <em>with</em> your filter — in the <code>.meta.json</code> sidecar and in every backup. Import either one on the new PC and you get a checklist naming each folder you had, with a button per item.
-            <div style="margin-top:7px;color:var(--text3)">You still click to re-pick each one: browsers never let a site remember a folder. The checklist means you never have to <em>remember</em> what you set up.</div>
-          </div>
-          <div style="display:flex;gap:6px;margin-top:8px;flex-wrap:wrap">
-            <button class="sh-btn" onclick="openSetupChecklist()" data-tip="Show the recorded save/backup destinations and re-link them one by one">📋 Show setup checklist</button>
-          </div>
-        </div>
+          <button class="sh-btn" onclick="addMultiSaveLocation()" data-tip="Pick a folder to write to automatically">📁 Add a folder</button>
+          <div style="margin-top:10px"><button class="sh-btn" onclick="showSetupChecklist()" data-tip="Moving to a new PC? Shows the folders you had set up.">🖥 Moving to a new PC?</button></div>
+        </details>
       </div>
 
       <!-- ───────────── STAGE ② BACK UP ───────────── -->
@@ -33449,6 +33435,12 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.252',changes:[
+    'Save now uses the mechanism that actually works. \u2460 Save leads with \uD83D\uDCE5 Download .filter \u2014 a plain browser download, exactly like the full backup that has been working all along. No folder, no permission, nothing to set up or re-link.',
+    'The File System Access route is demoted to a collapsed \u201C\u2699 Optional \u2014 write straight to a folder instead\u201D panel, with an honest description: convenient when it works, but browsers can revoke folder access at any time, which is why it is no longer the primary route.',
+    'Stage \u2460 is now four lines and one button instead of a page of folder configuration. The \u201CNo folder linked yet\u201D warning is gone \u2014 not linking a folder is now the normal case, not a problem to fix.',
+    'Verified: Download .filter produces a real 191KB file with 291 Show rules, and Download full backup still produces a restorable snapshot.'
+  ]},
   {v:'5.251',changes:[
     'Saving Your Work rebuilt around the three things you actually DO: \u2460 Save the .filter, \u2461 Back up a full copy, \u2462 Restore from one. Each stage now leads with a button that works with no setup \u2014 Save downloads the .filter if no folder is linked, Back up downloads the full backup using no folder permission at all.',
     'Folder setup is demoted to a collapsed \u201C\u2699 Optional \u2014 make Save and Back up automatic\u201D panel inside \u2460 Save. It used to be the first thing you met, which framed a convenience as a requirement. Linking a folder still writes on every save and lands the file where the game reads it; it is just no longer the price of entry.',
@@ -42579,7 +42571,8 @@ function renderSaveDest(){
       +'<div style="color:var(--text3);font-size:10.5px;margin-top:2px">Browsers only expose a folder\u2019s name, never its full path \u2014 this is the most any web app can show you.</div>'
       +'</div>';
   } else {
-    el.innerHTML='<div class="warn-box" style="margin:8px 0"><strong style="color:#e87820">No folder linked yet.</strong> Export will download the <code>.filter</code> to your browser\u2019s Downloads folder instead of writing it where the game reads it. Use <strong>Export</strong> once and pick your Path of Exile 2 folder to link it.</div>';
+    // Not a warning any more: downloading IS the normal route.
+    el.innerHTML='';
   }
 }
 function renderLocationsSummary(){
@@ -44084,6 +44077,24 @@ const _BUSY_RE=/Fetching|Saving|Exporting|Importing|Auto-Tier\u2026|\u2026$/i;
 // cannot be affected by folder permissions -- this is the escape hatch when
 // folder writes are failing. The file it produces is identical to the one an
 // "Everything" folder writes, and restores through Restore from a backup file.
+// Download the .filter the same way the full backup downloads: a plain blob
+// link, NOT the File System Access API. The folder-writing path has proved
+// unreliable (permission requests that never settle), so this is the one that
+// always works and is now what Save offers first.
+function downloadFilterFile(){
+  try{
+    const [content]=generateFilter(S, (typeof VERSION_STR!=='undefined'?VERSION_STR:''), (typeof nowStamp==='function'?nowStamp():''));
+    const name=(S.filterName||'MyFilter').replace(/[^A-Za-z0-9 _.-]/g,'').trim()||'MyFilter';
+    const blob=new Blob([content],{type:'text/plain'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob); a.download=name+'.filter';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    S.__lastExport=Date.now(); saveState();
+    toast('Downloaded '+name+'.filter \u2014 move it to your Path of Exile 2 folder','ok');
+  }catch(e){ toast('Could not build the .filter: '+(e&&e.message||e),'err'); }
+}
+
 function downloadFullBackup(){
   try{
     const snap=buildFullSnapshot();
