@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.253
+  MirrorFilter Web — VERSION 5.254
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -816,41 +816,32 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
           </div>
 
           <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:10px">
-
-            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageSave')" data-tip="Go to Saving Your Work → ① Save" style="background:var(--card);border:1px solid #5ac88a44;border-left:3px solid #5ac88a;border-radius:8px;padding:11px 13px;cursor:pointer">
+            <div role="button" tabindex="0" onclick="downloadFilterFile()" data-tip="Downloads the .filter. No folder setup, no permissions." style="background:var(--card);border:1px solid #5ac88a44;border-left:3px solid #5ac88a;border-radius:8px;padding:12px 14px;cursor:pointer;transition:.12s" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='var(--card)'">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
                 <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#5ac88a;color:#08160e;font-weight:800;font-size:13px">1</span>
                 <span style="font-weight:800;font-size:13px;color:#5ac88a">Save</span>
               </div>
-              <div style="font-size:12px;line-height:1.5;color:var(--text2)">Writes the <code>.filter</code> to your game folder.</div>
+              <div style="font-size:12px;line-height:1.5;color:var(--text2)">Downloads the <code>.filter</code> — put it in your Path of Exile 2 folder.</div>
             </div>
-
-            
-            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageBackup')" data-tip="Go to Saving Your Work → ② Back up" style="background:var(--card);border:1px solid #e0b05044;border-left:3px solid #e0b050;border-radius:8px;padding:11px 13px;cursor:pointer">
+            <div role="button" tabindex="0" onclick="downloadFullBackup()" data-tip="Downloads a complete restorable backup." style="background:var(--card);border:1px solid #e0b05044;border-left:3px solid #e0b050;border-radius:8px;padding:12px 14px;cursor:pointer;transition:.12s" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='var(--card)'">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
                 <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#e0b050;color:#1a1205;font-weight:800;font-size:13px">2</span>
                 <span style="font-weight:800;font-size:13px;color:#e0b050">Back up</span>
               </div>
               <div style="font-size:12px;line-height:1.5;color:var(--text2)">A full copy of everything. <strong style="color:var(--text)">Do this first.</strong></div>
             </div>
-
-            <div role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" data-tip="Go to Saving Your Work → ③ Restore" style="background:var(--card);border:1px solid #5a9cf544;border-left:3px solid #5a9cf5;border-radius:8px;padding:11px 13px;cursor:pointer">
+            <div role="button" tabindex="0" onclick="restoreFromDiskFile()" data-tip="Load a backup file back in." style="background:var(--card);border:1px solid #5a9cf544;border-left:3px solid #5a9cf5;border-radius:8px;padding:12px 14px;cursor:pointer;transition:.12s" onmouseover="this.style.background='rgba(255,255,255,.04)'" onmouseout="this.style.background='var(--card)'">
               <div style="display:flex;align-items:center;gap:8px;margin-bottom:5px">
                 <span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:22px;height:22px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:13px">3</span>
                 <span style="font-weight:800;font-size:13px;color:#5a9cf5">Restore</span>
               </div>
-              <div style="font-size:12px;line-height:1.5;color:var(--text2)">Bring your work back, or move PCs.</div>
+              <div style="font-size:12px;line-height:1.5;color:var(--text2)">Bring your work back, or move to a new PC.</div>
             </div>
-
           </div>
-
-          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
-            <button class="sh-btn" style="background:#5ac88a;color:#08160e;border-color:#5ac88a;font-weight:800;font-size:12px;padding:5px 12px" onclick="downloadFilterFile()">📥 Download .filter</button>
-            <button class="sh-btn" style="background:#e0b050;color:#1a1205;border-color:#e0b050;font-weight:800;font-size:12px;padding:5px 12px" onclick="downloadFullBackup()">📥 Download full backup</button>
-            <button class="sh-btn" style="border-color:#5a9cf5;color:#5a9cf5;font-weight:700;font-size:12px;padding:5px 12px" onclick="restoreFromDiskFile()">📂 Restore from a backup</button>
-          </div>
-          <div style="margin-top:12px;font-size:11.5px;color:var(--text2)">
-            <strong style="color:#5ac88a">Saving the .filter is not a backup</strong> — it holds rules only, not your tiers or sections. Only <strong style="color:#e0b050">② Back up</strong> does that.
+          <div style="margin-top:11px;font-size:11.5px;color:var(--text2)">
+            <strong style="color:#e0b050">The .filter is not a backup</strong> — it holds rules only, not your tiers, sections or custom values. Only ② does that.
+            <span style="color:var(--text3)"> · </span>
+            <span role="button" tabindex="0" onclick="switchTab('settings');setTimeout(()=>scrollToSaveStage('stageSave'),250)" style="color:var(--text3);text-decoration:underline;cursor:pointer">Folder setup and options →</span>
           </div>
 
         </div>
@@ -33416,6 +33407,10 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.254',changes:[
+    'The welcome box\u2019s three cards now DO the three things, instead of describing them above a separate row of buttons that did the same three things. Click \u2460 to download the .filter, \u2461 for the full backup, \u2462 to restore \u2014 one row, balanced, no duplication.',
+    'A small \u201CFolder setup and options \u2192\u201D link sits underneath for the optional configuration on the Resources tab.'
+  ]},
   {v:'5.253',changes:[
     'FIXED the collapse bug: stages \u2461 and \u2462 stayed visible when Saving Your Work was collapsed. My 5.251 restructure left the section\u2019s div nesting unbalanced so they sat OUTSIDE the collapsible body. The whole section has been rewritten cleanly rather than patched.',
     'FIXED Quick-Save. It still went through the File System Access API \u2014 the path that hangs. It now tries a linked folder only if one is healthy, races that against a 4-second timeout so it can never stall, and otherwise downloads the .filter. Either way you get your file.',
