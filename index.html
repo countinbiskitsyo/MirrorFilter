@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.248
+  MirrorFilter Web — VERSION 5.250
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -974,6 +974,7 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
       <div class="ibox" style="margin-top:10px"><strong>Restore points.</strong> MirrorFilter keeps the last <span id="bkMax">8</span> in-browser restore points automatically, and takes one before anything risky. They live in this browser — for off-machine safety use an <strong>Everything</strong> folder above. Load any of them from <strong>② Restore</strong> below.
         <div style="display:flex;gap:6px;margin-top:9px;flex-wrap:wrap">
           <button class="sh-btn" onclick="backupNowFromButton()" data-tip="Saves an in-browser restore point now, and writes to your Everything folders">💾 Save a restore point now</button>
+          <button class="sh-btn" style="border-color:var(--green);color:var(--green)" onclick="downloadFullBackup()" data-tip="Downloads a complete restorable backup to your Downloads folder. Needs no folder permission, so it works even when saving to a folder is failing.">📥 Download full backup</button>
           <button class="sh-btn" onclick="showStallHelp('')" data-tip="Saving or Auto-Tier appearing to hang? Three steps that fix the usual cause.">🚨 Saving not working?</button>
         </div>
       </div>
@@ -30671,9 +30672,21 @@ async function fsPickLocationHandle(){
 }
 async function fsEnsurePerm(h){
   const opts={mode:"readwrite"};
-  if(await h.queryPermission(opts)==="granted") return true;
-  if(await h.requestPermission(opts)==="granted") return true;
-  return false;
+  try{
+    if(await h.queryPermission(opts)==="granted") return true;
+  }catch(_){ return false; }
+  // requestPermission() needs TRANSIENT USER ACTIVATION. Called after a few
+  // awaits the gesture has expired, and browsers then neither grant nor
+  // reject -- the promise simply never settles. Awaiting it bare is what made
+  // Quick-Save and Auto-Tier hang forever. Race it against a short timeout so
+  // a write can only ever succeed or fall back, never stall.
+  try{
+    const granted=await Promise.race([
+      h.requestPermission(opts).then(r=>r==="granted").catch(()=>false),
+      new Promise(res=>setTimeout(()=>res(false),2500))
+    ]);
+    return !!granted;
+  }catch(_){ return false; }
 }
 async function fsWriteFile(handle, name, content){
   const fh=await handle.getFileHandle(name,{create:true});
@@ -33416,6 +33429,16 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.250',changes:[
+    'NEW \u2014 \uD83D\uDCE5 Download full backup, in Saving Your Work and in the stall dialog. Writes a complete restorable snapshot straight to your Downloads folder: rules, sections, tiers, custom BaseTypes, custom conditions, custom sounds, build toggles, UI layout and save locations.',
+    'It deliberately uses a plain browser download rather than the File System Access API, so NO folder permission is involved \u2014 it works even when folder saving is failing. That makes it a true escape hatch: the .filter fallback only carries rules, this carries everything.',
+    'The file is identical to the one an \u201CEverything\u201D folder writes, and loads back through Restore \u2192 Restore from a backup file.'
+  ]},
+  {v:'5.249',changes:[
+    'ROOT CAUSE of the endless Save / Auto-Tier loop, and the real fix. fsEnsurePerm() awaited requestPermission() with no timeout. That call requires TRANSIENT USER ACTIVATION, and by the time a save reaches it several awaits have passed, so the gesture has expired \u2014 at which point browsers neither grant nor reject it. The promise simply never settles, and every caller waits forever.',
+    'It is now raced against a 2.5-second timeout, so a write can only succeed or fall back \u2014 never stall. When it falls back, Export downloads the .filter to your Downloads folder as it always could, so you still get your file.',
+    'This also explains why re-linking appeared not to help and why both folders showed \u2713: permission really was granted. The query succeeded; it was the redundant request behind it that hung.'
+  ]},
   {v:'5.248',changes:[
     'FIXED the real cause of the stall being unfixable: a save location showed \u2713 as long as a handle OBJECT existed, even after the browser revoked permission \u2014 so a dead folder looked healthy and offered no way to repair it. Each location now probes its LIVE permission and shows \u26a0 when access is gone.',
     'The \uD83D\uDCC1 Re-link button is now on EVERY location, not just ones with a missing handle. That was the gap: the folder most needing a re-link was the one that still looked fine.',
@@ -44030,6 +44053,27 @@ const _BUSY_RE=/Fetching|Saving|Exporting|Importing|Auto-Tier\u2026|\u2026$/i;
 // The cause is almost always a lapsed folder permission after days away, and
 // the fix is three steps -- so state them rather than leaving the user to
 // guess at an operation that appears to hang.
+// Download the full backup straight to the browser's Downloads folder.
+// Deliberately uses a plain blob link, NOT the File System Access API, so it
+// cannot be affected by folder permissions -- this is the escape hatch when
+// folder writes are failing. The file it produces is identical to the one an
+// "Everything" folder writes, and restores through Restore from a backup file.
+function downloadFullBackup(){
+  try{
+    const snap=buildFullSnapshot();
+    const d=new Date(), pad=n=>String(n).padStart(2,'0');
+    const stamp=d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())
+      +'_'+pad(d.getHours())+pad(d.getMinutes())+pad(d.getSeconds());
+    const blob=new Blob([JSON.stringify(snap,null,2)],{type:'application/json'});
+    const a=document.createElement('a');
+    a.href=URL.createObjectURL(blob);
+    a.download='mirrorfilter-backup-'+stamp+'.json';
+    document.body.appendChild(a); a.click();
+    setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove();},1500);
+    toast('Full backup downloaded \u2014 restore it any time with \u201CRestore from a backup file\u2026\u201D','ok');
+  }catch(e){ toast('Could not build the backup: '+(e&&e.message||e),'err'); }
+}
+
 function showStallHelp(reason){
   if(document.getElementById('mfStallHelp'))return;
   const ov=document.createElement('div');
@@ -44053,7 +44097,10 @@ function showStallHelp(reason){
         +'<span style="font-weight:800;color:var(--accent)">2.</span><span>Go to <strong>Resources \u2192 Start Here \u2192 Saving Your Work \u2192 \u2460 Save \u2192 Multi-Location Save</strong>.</span>'
         +'<span style="font-weight:800;color:var(--accent)">3.</span><span>Click <strong>\uD83D\uDCC1 Re-link</strong> on each folder listed and pick the <em>same</em> folder again, accepting the browser\u2019s permission prompt. That is what restores access.<div style="color:var(--text3);margin-top:3px">A folder can show \u2713 and still be stale \u2014 re-link it anyway.</div></span>'
       +'</div>'
-      +'<div class="tip-box" style="margin-top:12px">Still stuck afterwards? Use <strong>Export</strong> \u2014 with no folder linked it downloads the <code>.filter</code> to your Downloads folder, so you can always get your work out.</div>'
+      +'<div class="tip-box" style="margin-top:12px"><strong style="color:var(--accent)">Don\u2019t want to deal with any of this?</strong> Use the button below. It downloads a complete, restorable backup straight to your Downloads folder using no folder permission at all \u2014 so it works even when saving to a folder does not.</div>'
+    +'<div style="display:flex;gap:8px;margin-top:10px;flex-wrap:wrap">'
+      +'<button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800" '
+        +'onclick="downloadFullBackup()">\uD83D\uDCE5 Download full backup now</button></div>'
       +'<div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap">'
         +'<button class="sh-btn" style="background:var(--accent);color:var(--bg);border-color:var(--accent);font-weight:800" '
           +'onclick="document.getElementById(\'mfStallHelp\').remove();switchTab(\'settings\');setTimeout(()=>scrollToSaveStage(\'stageSave\'),250)">Take me there</button>'
