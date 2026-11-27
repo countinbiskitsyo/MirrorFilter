@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.252
+  MirrorFilter Web — VERSION 5.253
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -844,6 +844,11 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
 
           </div>
 
+          <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:12px">
+            <button class="sh-btn" style="background:#5ac88a;color:#08160e;border-color:#5ac88a;font-weight:800;font-size:12px;padding:5px 12px" onclick="downloadFilterFile()">📥 Download .filter</button>
+            <button class="sh-btn" style="background:#e0b050;color:#1a1205;border-color:#e0b050;font-weight:800;font-size:12px;padding:5px 12px" onclick="downloadFullBackup()">📥 Download full backup</button>
+            <button class="sh-btn" style="border-color:#5a9cf5;color:#5a9cf5;font-weight:700;font-size:12px;padding:5px 12px" onclick="restoreFromDiskFile()">📂 Restore from a backup</button>
+          </div>
           <div style="margin-top:12px;font-size:11.5px;color:var(--text2)">
             <strong style="color:#5ac88a">Saving the .filter is not a backup</strong> — it holds rules only, not your tiers or sections. Only <strong style="color:#e0b050">② Back up</strong> does that.
           </div>
@@ -934,70 +939,46 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
       <span class="coll-caret" id="ss-saving-caret" style="margin-left:auto;font-size:11px;color:var(--text3);transition:transform .14s;display:inline-block;transform:">▶</span>
     </div>
     <div class="ss-body" id="ss-saving-body" style="display:none">
-      <div class="save-pulse" style="border:1px solid var(--accent);border-radius:10px;padding:14px 16px;margin-bottom:18px;background:rgba(var(--accent-rgb),.06)">
-        <div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:8px">💾 Save, Back up &amp; Restore</div>
-        <div style="display:flex;flex-direction:column;gap:9px;font-size:12.5px;line-height:1.5">
-          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#5ac88a;color:#08160e;font-weight:800;font-size:15px">1</span><span><strong style="color:#5ac88a">Save</strong> — write the <code>.filter</code> to disk. <span role="button" tabindex="0" onclick="scrollToSaveStage('stageSave')" style="color:var(--accent);text-decoration:underline;cursor:pointer">go</span></span></div>
-          
-          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#e0b050;color:#1a1205;font-weight:800;font-size:15px">2</span><span><strong style="color:#e0b050">Back up</strong> — a full copy you can restore from. <span style="cursor:pointer;text-decoration:underline;color:var(--text3)" onclick="scrollToSaveStage('stageBackup')">go</span></span></div>
-          <div style="display:flex;align-items:center;gap:10px"><span style="flex:0 0 auto;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;background:#5a9cf5;color:#04101f;font-weight:800;font-size:15px">3</span><span><strong style="color:#5a9cf5">Restore</strong> — load a backup back in one click. <span role="button" tabindex="0" onclick="scrollToSaveStage('stageRestore')" style="color:var(--accent);text-decoration:underline;cursor:pointer">go</span></span></div>
-        </div>
-      </div>
 
-      <div id="locationsSummary" style="margin-bottom:16px"></div>
+      <div class="ibox">Your work saves itself in this browser as you edit. These three buttons are for getting it <em>out</em> of the browser — all three are plain downloads, so none of them can fail on folder permissions.</div>
 
-      <!-- ───────────── STAGE ① SAVE ───────────── -->
-      <div id="stageSave" style="margin-bottom:22px">
+      <div id="stageSave" style="margin:14px 0 18px">
         <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">1</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Save — the .filter the game reads</span></div>
-        <p style="font-size:12.5px">Your work saves itself in this browser as you edit. This writes out the <code>.filter</code> for the game.</p>
-        <div style="display:flex;gap:8px;margin:11px 0;flex-wrap:wrap;align-items:center">
-          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800;font-size:12.5px;padding:6px 14px" onclick="downloadFilterFile()" data-tip="Downloads the .filter to your Downloads folder. No folder setup, no permissions — always works.">📥 Download .filter</button>
-          <span style="font-size:11.5px;color:var(--text2)">then move it to <code>Documents\My Games\Path of Exile 2</code></span>
+        <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:9px">
+          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800;font-size:12.5px;padding:6px 14px" onclick="downloadFilterFile()">📥 Download .filter</button>
+          <span style="font-size:11.5px;color:var(--text2)">put it in <code>Documents\My Games\Path of Exile 2</code></span>
         </div>
-        <div id="saveDestCtl"></div>
-        <details style="margin-top:12px;border:1px dashed var(--border2);border-radius:10px;padding:10px 12px;background:rgba(0,0,0,.15)">
-          <summary style="cursor:pointer;font-size:12.5px;font-weight:700;color:var(--stage)">⚙ Optional — write straight to a folder instead</summary>
-          <div class="ibox" style="margin-top:9px">Link your Path of Exile 2 folder and <strong>Quick-Save</strong> writes there directly, so you skip the download and the move. Convenient when it works — but browsers can revoke folder access at any time, which is why the download above is the primary route.</div>
+        <details style="margin-top:10px">
+          <summary style="cursor:pointer;font-size:11.5px;color:var(--text3)">⚙ Optional — write straight to a folder instead</summary>
+          <div class="ibox" style="margin-top:8px">Link your game folder and <strong>Quick-Save</strong> writes there directly. Convenient, but browsers can revoke folder access without warning — which is why the download above is the main route.</div>
           <div id="multiSaveLocList" style="margin:8px 0"></div>
-          <button class="sh-btn" onclick="addMultiSaveLocation()" data-tip="Pick a folder to write to automatically">📁 Add a folder</button>
-          <div style="margin-top:10px"><button class="sh-btn" onclick="showSetupChecklist()" data-tip="Moving to a new PC? Shows the folders you had set up.">🖥 Moving to a new PC?</button></div>
+          <div id="saveDestCtl"></div>
+          <button class="sh-btn" onclick="addMultiSaveLocation()">📁 Add a folder</button>
+          <button class="sh-btn" onclick="showSetupChecklist()">🖥 Moving to a new PC?</button>
         </details>
       </div>
 
-      <!-- ───────────── STAGE ② BACK UP ───────────── -->
-      <!-- Stage 2 (Back up) removed in 5.233: a Multi-Location Save folder set
-           to "Everything" now writes the full backup, so a separate backup
-           folder was duplicated work. Two pieces still earn their place and
-           move here: the section-health monitor, and a manual restore point
-           for "I'm about to do something risky". -->
-      </details>
-
-      </div>
-
-      <!-- ───────────── STAGE ② BACK UP ───────────── -->
-      <div id="stageBackup" style="margin-bottom:22px">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">2</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Back up — a full copy you can restore from</span></div>
-        <p style="font-size:12.5px">The <code>.filter</code> holds rules only. A backup holds <em>everything</em> — rules, sections, tiers, custom BaseTypes, custom conditions, custom sounds, build toggles and layout. It is the only file that can rebuild your editor.</p>
-        <div class="tip-box" style="margin-top:8px"><strong style="color:var(--accent)">The button below never fails.</strong> It downloads straight to your Downloads folder using no folder permission at all, so it works even when folder saving does not.</div>
-        <div style="display:flex;gap:8px;margin:11px 0;flex-wrap:wrap">
-          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800" onclick="downloadFullBackup()" data-tip="Complete restorable backup, straight to Downloads. No folder permission needed.">📥 Download full backup</button>
-          <button class="sh-btn" onclick="backupNowFromButton()" data-tip="Saves an in-browser restore point, and writes to any linked Everything folder">💾 Save a restore point</button>
-          <button class="sh-btn" onclick="showStallHelp('')" data-tip="Saving appearing to hang? What to do.">🚨 Saving not working?</button>
+      <div id="stageBackup" style="margin:0 0 18px">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">2</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Back up — everything, restorable</span></div>
+        <div style="font-size:12.5px;color:var(--text2);margin:6px 0 9px">The <code>.filter</code> is rules only. This also carries tiers, custom BaseTypes, conditions, sounds and layout — the only file that can rebuild your editor.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sh-btn" style="background:var(--green);color:#08160e;border-color:var(--green);font-weight:800;font-size:12.5px;padding:6px 14px" onclick="downloadFullBackup()">📥 Download full backup</button>
+          <button class="sh-btn" onclick="backupNowFromButton()" data-tip="In-browser restore point (last 8 kept)">💾 Restore point</button>
         </div>
-        <div id="healthMonitor" style="margin:12px 0"></div>
-        <div class="ibox"><strong>Restore points.</strong> MirrorFilter keeps the last <span id="bkMax">8</span> in-browser restore points automatically and takes one before anything risky. They live in this browser — for off-machine safety use <strong>Download full backup</strong> above. Load any of them from <strong>③ Restore</strong> below.</div>
+        <div id="healthMonitor" style="margin:11px 0 0"></div>
         <div id="diskBackupCtl" style="display:none"></div>
-      <div id="stageRestore">
-        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:14px">3</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Restore — load a backup back</span></div>
-        <p style="font-size:12.5px">Pick a saved backup and load it. Your current state is backed up first, so it's always reversible.</p>
-        <div class="tip-box" style="margin-bottom:8px"><strong style="color:var(--accent)">From your backup folder?</strong> Backups are <code>mirrorfilter-backup-DATE_TIME.json</code> — newest = latest date. (The <code>.filter</code>/<code>.meta.json</code> there are the game files, not full backups — load a <code>.filter</code> via <strong>Import</strong> at the top.)</div>
-        <div id="restoreFolderHint" style="margin-bottom:8px"></div>
-        <div style="display:flex;gap:6px;margin:8px 0;flex-wrap:wrap">
-          <button class="sh-btn" onclick="refreshBackupPanel()">↻ Refresh list</button>
-          <button class="sh-btn" onclick="restoreFromDiskFile()" data-tip="Load a timestamped mirrorfilter-backup-*.json from disk">📂 Restore from a backup file…</button>
-        </div>
-        <div id="backupList" style="font-size:12px"></div>
       </div>
+
+      <div id="stageRestore">
+        <div style="display:flex;align-items:center;gap:9px;margin-bottom:6px;padding-bottom:5px;border-bottom:2px solid rgba(var(--stage-rgb),.5)"><span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:50%;background:var(--stage);color:#0b0b0d;font-weight:800;font-size:15px">3</span><span style="font-size:15px;font-weight:700;color:var(--stage)">Restore — load a backup back</span></div>
+        <div style="font-size:12.5px;color:var(--text2);margin:6px 0 9px">Your current state is backed up first, so restoring is always reversible.</div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap">
+          <button class="sh-btn" style="border-color:#5a9cf5;color:#5a9cf5;font-weight:800;font-size:12.5px;padding:6px 14px" onclick="restoreFromDiskFile()">📂 Restore from a backup file…</button>
+          <button class="sh-btn" onclick="refreshBackupPanel()">↻ Refresh list</button>
+        </div>
+        <div id="backupList" style="font-size:12px;margin-top:9px"></div>
+      </div>
+
     </div>
   </div>
   <div style="margin:10px 0 4px 0;padding:3px 2px;border-bottom:2px solid #5ac88a"><span style="font-size:16px;font-weight:800;letter-spacing:.6px;color:#5ac88a;text-transform:uppercase">⚡ Core Setup</span></div>
@@ -33435,6 +33416,12 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Runes of Aldur';
 
 const CHANGELOG=[
+  {v:'5.253',changes:[
+    'FIXED the collapse bug: stages \u2461 and \u2462 stayed visible when Saving Your Work was collapsed. My 5.251 restructure left the section\u2019s div nesting unbalanced so they sat OUTSIDE the collapsible body. The whole section has been rewritten cleanly rather than patched.',
+    'FIXED Quick-Save. It still went through the File System Access API \u2014 the path that hangs. It now tries a linked folder only if one is healthy, races that against a 4-second timeout so it can never stall, and otherwise downloads the .filter. Either way you get your file.',
+    'Saving Your Work cut to three buttons and about six lines of text. The folder setup, the \u201CMoving to a new PC\u201D checklist and the multi-location list are collapsed behind one optional toggle.',
+    'The three actions \u2014 Download .filter, Download full backup, Restore from a backup \u2014 are now also on the editor\u2019s no-rule-selected screen, so you never have to go to Resources to save.'
+  ]},
   {v:'5.252',changes:[
     'Save now uses the mechanism that actually works. \u2460 Save leads with \uD83D\uDCE5 Download .filter \u2014 a plain browser download, exactly like the full backup that has been working all along. No folder, no permission, nothing to set up or re-link.',
     'The File System Access route is demoted to a collapsed \u201C\u2699 Optional \u2014 write straight to a folder instead\u201D panel, with an honest description: convenient when it works, but browsers can revoke folder access at any time, which is why it is no longer the primary route.',
@@ -42656,25 +42643,31 @@ async function runMultiSave(){
   }
 }
 async function quickSave(){
-  S.filterName=document.getElementById('filterName').value||'MyFilter';
-  setStatus('Saving\u2026');
+  // Was: write through the File System Access API, which hangs when the
+  // permission request never settles. Now it downloads, like Back up does.
+  // If a folder IS linked and healthy we still try that first, because
+  // writing straight to the game folder saves you moving the file.
+  const btn=document.getElementById('quickSaveBtn');
   try{
-    // Explicitly save first, so the export always reflects the very latest
-    // state — this used to only rely on some earlier action having already
-    // triggered a save, which meant a change made just before clicking
-    // Quick-Save could silently be missing from the actual exported file
-    // with no warning at all.
     await saveState();
-    const d=await API('/api/export','POST',{});
-    toast('Quick-saved: '+d.path,'ok',null,S.toastFlourishEnabled!==false);setStatus('Saved \u2713');
-    S.exportPath=d.path;S.__lastExport=Date.now();
-    snapshotExportedRules();
-    saveState();
-    runMultiSave();
-    renderList();
-    const btn=document.getElementById('quickSaveBtn');
-    if(btn){btn.textContent='\u2713 Saved!';btn.style.borderColor='var(--green)';btn.style.color='var(--green)';setTimeout(()=>{btn.textContent='\uD83D\uDCBE Quick-Save';},2000);}
-  }catch(e){toast('Quick-save failed: '+(e.message||e),'err');setStatus('Error');console.error('QuickSave:',e);}
+    let wroteToFolder=false;
+    const locs=(S.multiSaveLocations||[]).filter(l=>l.handle&&l._permOK!==false);
+    if(locs.length){
+      try{
+        const d=await Promise.race([
+          API('/api/export','POST',{}),
+          new Promise(r=>setTimeout(()=>r(null),4000))   // never hang
+        ]);
+        wroteToFolder=!!(d&&d.ok);
+      }catch(_){ wroteToFolder=false; }
+    }
+    if(!wroteToFolder) downloadFilterFile();
+    else toast('Quick-saved to your linked folder','ok');
+    if(btn){btn.textContent='\u2713 Saved!';setTimeout(()=>{btn.textContent='\uD83D\uDCBE Quick-Save';},2000);}
+  }catch(e){
+    toast('Quick-Save failed \u2014 downloading instead','err');
+    try{ downloadFilterFile(); }catch(_){ }
+  }
 }
 // ── Section-identity heal + backup infrastructure ──────────────────────────
 // Walks S.sectionTree, guarantees every node has a UNIQUE id (path-qualifying
