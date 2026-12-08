@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.254
+  MirrorFilter Web — VERSION 5.255
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -5466,7 +5466,7 @@ window.__MF_EXAMPLE__ = {
           "Resolve Rune",
           "Robust Rune",
           "Rune of Accumulation",
-          "Rune of Acrobatics",
+          "Rune of Liberation",
           "Rune of Confrontation",
           "Rune of Consistency",
           "Rune of Culmination",
@@ -25111,7 +25111,7 @@ window.__MF_EXAMPLE__ = {
     "Craiceann's Rune of Warding": 0.64,
     "Greater Desert Rune": 0.08,
     "Ancient Rune of Shattering": 0.18,
-    "Rune of Acrobatics": 0.24,
+    "Rune of Liberation": 0.24,
     "Greater Body Rune": 0.05,
     "Betrayal of Aldur": 0.22,
     "Greater Resolve Rune": 0.07,
@@ -28875,7 +28875,7 @@ window.__MF_BASEDATA__ = {
 "Ruby Ring":{"lv":8,"im":"+(20—30)% to Fire Resistance"},
 "Rugged Cuirass":{"a":376,"lv":48,"st":77},
 "Ruination Maul":{"pd":"104-127","c":8,"aps":1.1,"rg":1.5,"lv":79,"st":163,"im":"Causes Enemies to Explode on Critical kill, for 10% of their Life as Physical Damage"},
-"Rune of Acrobatics":{"p":["Stack Size: 1 / 10","Limited to: 1"],"lv":15,"im":"Weapon: Flasks gain 0.2 charges per Second"},
+"Rune of Liberation":{"p":["Stack Size: 1 / 10","Limited to: 1"],"lv":15,"im":"Weapon: +1 Charm Slot"},
 "Runed Focus":{"s":42,"lv":45,"it":64},
 "Runefather's Grasping Mail":{"w":550,"lv":65,"st":57,"dx":57,"it":57,"im":"Can roll Ring Modifiers"},
 "Runeforged Abyssal Cuirass":{"w":430,"lv":73,"st":121,"im":"Regenerate (1.5—2.5)% of maximum Life per second"},
@@ -29764,7 +29764,7 @@ window.__MF_BASEDATA__ = {
 "Swift Bracers":{"e":118,"lv":51,"dx":64},
 "Swift Spear":{"pd":"32-53","c":5,"aps":1.6,"rg":1.5,"lv":51,"st":29,"dx":71,"im":"Grants Skill: Spear Throw"},
 "Swiftstalker Coat":{"e":451,"lv":65,"dx":121,"im":"(20—30)% reduced Slowing Potency of Debuffs on You"},
-"Sword Spear":{"pd":"30-56","c":5,"aps":1.6,"rg":1.5,"lv":52,"st":29,"dx":72,"im":"Grants Skill: Spear Throw"},
+"Bladed Spear":{"pd":"30-56","c":5,"aps":1.6,"rg":1.5,"lv":52,"st":29,"dx":72,"im":"Grants Skill: Spear Throw"},
 "Talon Claw":{"pd":"23-79","c":5,"aps":1.65,"rg":1.1,"p":["Item Level:"],"lv":65,"dx":114},
 "Tasalian Focus":{"s":91,"lv":80,"it":115},
 "Tasalian Greaves":{"a":280,"lv":80,"st":108},
@@ -30023,7 +30023,10 @@ function normalizeOperatorSpacing(valStr){
 //
 // The name must match poe.ninja's league string exactly, because it is sent
 // there verbatim by Auto-Tier.
-const LEAGUE_TIMELINE=['Dawn of the Hunt','Rise of the Abyssal','Runes of Aldur','Forbidden Rites'];
+const LEAGUE_TIMELINE=['Dawn of the Hunt','Rise of the Abyssal','Runes of Aldur','Forbidden Rites','Conquerors of Wraeclast'];
+const MF_BT_RENAMES={'Sword Spear':'Bladed Spear','Rune of Acrobatics':'Rune of Liberation'};
+const MF_NEW_SHIELD_CLASSES=['Tower Shields','Crest Shields','Targes'];
+function mfRenameBT(list){ const out=[]; for(const b of list){ const n=MF_BT_RENAMES[b]||b; if(!out.includes(n)) out.push(n); } return out; }
 // Newest first for the dropdown, then Standard. Derived — don't edit.
 const LEAGUE_CHOICES=[...LEAGUE_TIMELINE].reverse().concat(['Standard']);
 // Ships empty on purpose — this is user-maintained data (Resources → League
@@ -30204,6 +30207,7 @@ function generateFilter(state, versionStr, timestampStr){
       // being exported for. They stay in the tool untouched — this only affects
       // what reaches the .filter.
       let conds = rule.conditions || {};
+      if(Array.isArray(conds.BaseType) && conds.BaseType.some(b=>MF_BT_RENAMES[b])) conds=Object.assign({}, conds, {BaseType:mfRenameBT(conds.BaseType)});
       let withheldBTs=[];
       if(leagueFilterOn && Array.isArray(conds.BaseType) && conds.BaseType.length){
         const split=splitByAvailability(conds.BaseType, state.league, lifeMap);
@@ -33398,15 +33402,21 @@ function partitionTodoItems(){
 // while the game alignment only moves when items are actually added/removed.
 // Alignment means "the items audited for this patch are in" — see Resources
 // -> League Content for the known gaps.
-const GAME_PATCH_BASELINE='0.5.5';
+const GAME_PATCH_BASELINE='1.0.0';
 // The patch the embedded __MF_BASEDATA__ table was generated under. When
 // GAME_PATCH_BASELINE moves past this, the base data is stale and the
 // Base Item Data panel says so. Update BOTH when pasting a new table.
 const BASEDATA_PATCH='0.5.5';
 const BASEDATA_GENERATED='2026-10-07';
-const GAME_PATCH_LEAGUE='Runes of Aldur';
+const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.255',changes:[
+    '1.0 prep. Renamed BaseTypes (they stop PoE2 loading the filter if left): Sword Spear \u2192 Bladed Spear, Rune of Acrobatics \u2192 Rune of Liberation. Applied to saved rules on load AND at export.',
+    'Shields split into Tower Shields / Crest Shields / Targes. Added to Class suggestions. On load, if any rule uses Class "Shields", a prompt offers to add the three new classes (Bucklers untouched).',
+    'Added Soul Core of Vizoma. League list now ends at Conquerors of Wraeclast (name unverified against poe.ninja). Game patch \u2192 1.0.0.',
+    'Base data (stats, ~120 new Act 5/6 bases) is NOT updated yet \u2014 needs extract_basedata.js output; the badge stays stale on purpose.'
+  ]},
   {v:'5.254',changes:[
     'The welcome box\u2019s three cards now DO the three things, instead of describing them above a separate row of buttons that did the same three things. Click \u2460 to download the .filter, \u2461 for the full backup, \u2462 to restore \u2014 one row, balanced, no duplication.',
     'A small \u201CFolder setup and options \u2192\u201D link sits underneath for the optional configuration on the Resources tab.'
@@ -35295,6 +35305,18 @@ async function init(){
       }
       S.__sectionCollision=healReport.remainingCollision||false;
     }catch(e){ console.warn('[MirrorFilter] heal skipped:',e); }
+    try{
+      let _ren=0;
+      (S.rules||[]).forEach(r=>{ const c=r.conditions; if(c&&Array.isArray(c.BaseType)&&c.BaseType.some(b=>MF_BT_RENAMES[b])){ _ren++; c.BaseType=mfRenameBT(c.BaseType); } });
+      if(_ren){ saveNamedBackup('auto-pre-1.0-rename', JSON.parse(JSON.stringify(S))); setTimeout(()=>toast('1.0: renamed BaseTypes in '+_ren+' rule'+(_ren!==1?'s':'')+' (Sword Spear, Rune of Acrobatics).','ok'),900); saveState(); }
+      const _sh=(S.rules||[]).filter(r=>{ const c=r.conditions; return c&&Array.isArray(c.Class)&&c.Class.includes('Shields')&&!MF_NEW_SHIELD_CLASSES.every(k=>c.Class.includes(k)); });
+      if(_sh.length&&!S.__mf10ShieldsAsked){
+        setTimeout(()=>toast('1.0 split Shields into Tower Shields, Crest Shields and Targes. '+_sh.length+' rule'+(_sh.length!==1?'s use':' uses')+' Class "Shields".','inf',{label:'Add new classes',onClick:()=>{
+          _sh.forEach(r=>{ MF_NEW_SHIELD_CLASSES.forEach(k=>{ if(!r.conditions.Class.includes(k)) r.conditions.Class.push(k); }); });
+          S.__mf10ShieldsAsked=true; saveState(); renderList(); toast('Added to '+_sh.length+' rule'+(_sh.length!==1?'s':'')+'.','ok');
+        }},false,60000),1600);
+      }
+    }catch(e){ console.warn('[MirrorFilter] 1.0 migration skipped:',e); }
     // Restore game mode from saved state
     if(S.gameMode){
       _gameMode=S.gameMode;
@@ -37285,7 +37307,7 @@ const CSUGG_CLASSES_POE2=[
   'Bows','Crossbows','Quarterstaves','Staves','Wands','Sceptres',
   'One Hand Maces','Two Hand Maces','One Hand Swords','Two Hand Swords',
   'One Hand Axes','Two Hand Axes','Flails','Spears','Fishing Rods',
-  'Helmets','Body Armours','Gloves','Boots','Shields','Quivers',
+  'Helmets','Body Armours','Gloves','Boots','Shields','Tower Shields','Crest Shields','Targes','Quivers',
   'Rings','Amulets','Belts',
   'Currency','Stackable Currency',
   'Skill Gems','Support Gems',
@@ -37717,7 +37739,7 @@ const CSUGG_BASETYPES_POE2=[
   'Farrul\'s Rune of the Chase','Farrul\'s Rune of the Hunt','Fenumus\' Rune of Agony',
   'Fenumus\' Rune of Draining','Fenumus\' Rune of Spinning','Hedgewitch Assandra\'s Rune of Wisdom',
   'Ire of Aldur','Katla\'s Gloom','Kolr\'s Hunt','Lady Hestra\'s Rune of Winter',
-  'Medved\'s Tending','Passion of Aldur','Rune of Accumulation','Rune of Acrobatics',
+  'Medved\'s Tending','Passion of Aldur','Rune of Accumulation','Rune of Liberation',
   'Rune of Confrontation','Rune of Consistency','Rune of Culmination','Rune of Foundations',
   'Rune of Renown','Rune of the Prism','Rune of Vital Flame','Saqawal\'s Rune of Erosion',
   'Saqawal\'s Rune of Memory','Saqawal\'s Rune of the Sky','Serle\'s Triumph',
@@ -37831,7 +37853,7 @@ const CSUGG_BASETYPES_POE2=[
   'Citaqualotl\'s Soul Core of Foulness','Estazunti\'s Soul Core of Convalescence',
   'Guatelitzi\'s Soul Core of Endurance','Hayoxi\'s Soul Core of Heatproofing',
   'Quipolatl\'s Soul Core of Flow','Soul Core of Atmohua','Soul Core of Cholotl',
-  'Soul Core of Citaqualotl','Soul Core of Jiquani','Soul Core of Quipolatl','Soul Core of Ticaba',
+  'Soul Core of Citaqualotl','Soul Core of Jiquani','Soul Core of Quipolatl','Soul Core of Ticaba','Soul Core of Vizoma',
   'Soul Core of Zalatl','Tacati\'s Soul Core of Affliction','Topotante\'s Soul Core of Dampening',
   'Tzamoto\'s Soul Core of Ferocity','Uromoti\'s Soul Core of Attenuation',
   'Xipocado\'s Soul Core of Dominion','Xopec\'s Soul Core of Power',
@@ -38058,7 +38080,7 @@ const CSUGG_BASETYPES_POE2=[
   'Stoic Crest Shield','Stone Cuirass','Stone Flail','Stone Greatsword','Stout Crossbow',
   'Stratified Targe','Striking Quarterstaff','Striking Spear','Structured Hammer',
   'Studded Boots','Studded Sandals','Studded Targe','Sturdy Crossbow','Swathed Cap',
-  'Swift Bracers','Swift Spear','Swiftstalker Coat','Sword Spear','Talon Claw','Taut Crossbow',
+  'Swift Bracers','Swift Spear','Swiftstalker Coat','Bladed Spear','Talon Claw','Taut Crossbow',
   'Tawhoan Greatclub','Tearing Flail','Templar Vestments','Tethering Bands','Thane Mail',
   'Torment Jacket','Torture Wand','Totemic Greaves','Tournament Mail','Trailblazer Armour',
   'Trapper Hood','Treasured Blade','Treerunner Shoes','Tribal Bow','Twilight Tiara','Twin Bow',

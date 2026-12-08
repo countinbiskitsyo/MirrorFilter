@@ -1,6 +1,6 @@
 # MirrorFilter — Handoff
 
-**Current version:** Web v5.254
+**Current version:** Web v5.255
 **Game patch:** current with PoE2 0.5.5 (Forbidden Rites) — **1.0 launches Dec 11**, see §7
 **Live site:** https://countinbiskitsyo.github.io/mirrorfilter/
 **Repo:** github.com/countinbiskitsyo/mirrorfilter
@@ -216,6 +216,11 @@ league naming shifts when PoE2 leaves early access.
 ---
 
 ## 8. OPEN ITEMS
+
+- **1.0 base data NOT regenerated (v5.255).** ~120 new Act 5/6 bases not in `__MF_BASEDATA__`; run `extract_basedata.js`, paste, update `BASEDATA_PATCH`/`BASEDATA_GENERATED`, then Run check.
+- **Shield classes unverified.** Patch notes: Tower Shields / Crest Shields / Targes are now classes. 5.255 offers to append them to rules using `Class "Shields"`. Confirm in-game hover whether `Shields` still matches; confirm the exact class strings.
+- **League name `Conquerors of Wraeclast` unverified against poe.ninja.**
+- **Renames handled:** Sword Spear→Bladed Spear, Rune of Acrobatics→Rune of Liberation (`MF_BT_RENAMES`: load migration + export mapping). Vision Rune "no longer obtainable" (kept).
 
 - **T1 — Sacred Bloom's Class unconfirmed.** Placed in Omens. Sources disagree.
   A wrong Class fails SILENTLY (rule needs Class AND BaseType). In-game hover
