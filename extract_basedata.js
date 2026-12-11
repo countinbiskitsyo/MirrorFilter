@@ -54,13 +54,13 @@
 const fs = require('fs');
 
 const CLASSES = [
-  'Shields', 'Bucklers', 'Foci', 'Quivers',
+  'Tower_Shields', 'Crest_Shields', 'Targes', 'Shields', 'Bucklers', 'Foci', 'Quivers',
   'Gloves', 'Boots', 'Body_Armours', 'Helmets',
   'Amulets', 'Rings', 'Belts',
   'Claws', 'Daggers', 'Wands', 'One_Hand_Swords', 'One_Hand_Axes',
   'One_Hand_Maces', 'Sceptres', 'Spears', 'Flails',
   'Bows', 'Staves', 'Two_Hand_Swords', 'Two_Hand_Axes', 'Two_Hand_Maces',
-  'Quarterstaves', 'Crossbows', 'Talismans',
+  'Quarterstaves', 'Crossbows', 'Talismans', 'Traps',
   'Life_Flasks', 'Mana_Flasks', 'Charms', 'Jewels'
 ];
 
