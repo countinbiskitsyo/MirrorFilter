@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.261
+  MirrorFilter Web — VERSION 5.262
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -33424,6 +33424,9 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.262',changes:[
+    'Custom Alert Sounds: picking a section/rule in a row only REMEMBERS the choice; the sound is applied by \u201C\u26A1 Assign All Picked Sections/Rules\u201D. The green \u2713 used to appear on pick, which looked like it was applied. Now \u2713 shows only when every targeted rule really has that sound; a picked-but-unapplied row is amber and says \u201Cpending\u201D, the button shows the pending count, and picking shows a reminder toast.'
+  ]},
   {v:'5.261',changes:[
     'Fixed: Resources \u203A Custom Alert Sounds \u203A \u201CBrowse Multiple Files\u201D did nothing (it called a desktop-only helper). It now opens the normal file picker with multi-select.',
     'New \u201CFolder the files are in\u201D box: browsers only expose file names, so the folder you type is put in front of each name (remembered between visits). Labels stay editable before Add All.',
@@ -41984,6 +41987,14 @@ function getAllSectionsFlat(){
   walk(S.sectionTree||[]);
   return out;
 }
+function sndState(s){
+  const sec=s.lastAssignedSection,rl=s.lastAssignedRule,v='custom:'+s.path;
+  if(!sec&&!rl)return 'none';
+  let ok=true;
+  if(sec){const node=findNode(S.sectionTree||[],sec);const ids=new Set(node?getAllDescendantIds(node):[sec]);const a=S.rules.filter(r=>ids.has(r.section));ok=ok&&a.length>0&&a.every(r=>r.visuals&&r.visuals.sound===v);}
+  if(rl){const r=byId(rl);ok=ok&&!!r&&!!r.visuals&&r.visuals.sound===v;}
+  return ok?'applied':'pending';
+}
 function renderSoundList(){
   const div=document.getElementById('soundList');if(!div)return;div.innerHTML='';
   const list=S.customSounds||[];
@@ -41997,7 +42008,7 @@ function renderSoundList(){
   // below refers to the sound's real position in S.customSounds.
   const withIdx=list.map((s,i)=>({s,i}));
   const sorted=[...withIdx].sort((a,b)=>{
-    const doneA=!!(a.s.lastAssignedSection||a.s.lastAssignedRule),doneB=!!(b.s.lastAssignedSection||b.s.lastAssignedRule);
+    const doneA=sndState(a.s)==='applied',doneB=sndState(b.s)==='applied';
     return (doneA?1:0)-(doneB?1:0);
   });
   sorted.forEach(({s,i})=>{
@@ -42007,14 +42018,15 @@ function renderSoundList(){
     // set up, and it's what "Assign All Picked Sections/Rules" picks back up on the next pass.
     const lastSec=s.lastAssignedSection;
     const lastRule=s.lastAssignedRule;
-    const done=!!(lastSec||lastRule);
+    const st=sndState(s);const done=st==='applied';const pend=st==='pending';
     const secOptsHtml='<option value="">Assign to section…</option>'+sections.map(sec=>'<option value="'+esc(sec.id)+'"'+(sec.id===lastSec?' selected':'')+'>'+esc(sec.path)+(sec.descendantCount>0?' (+'+sec.descendantCount+' sub-section'+(sec.descendantCount!==1?'s':'')+')':'')+'</option>').join('');
     const ruleOptsHtml='<option value="">Assign to rule…</option>'+S.rules.map(r=>'<option value="'+esc(r.id)+'"'+(r.id===lastRule?' selected':'')+'>'+esc(r.name)+' ('+esc(secName(r.section))+')</option>').join('');
     const el=ce('div','sli snd-row');
     el.style.cssText='flex-wrap:nowrap';
     if(done)el.style.background='rgba(90,255,122,.08)';
-    const labelColor=done?'color:#5aff7a':'';
-    el.innerHTML='<span class="sli-lbl" style="'+labelColor+';flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px">'+esc(s.label)+(done?' <span style="font-size:10px">\u2713</span>':'')+'</span>'
+    if(pend)el.style.background='rgba(255,190,60,.10)';
+    const labelColor=done?'color:#5aff7a':(pend?'color:#ffbe3c':'');
+    el.innerHTML='<span class="sli-lbl" style="'+labelColor+';flex:0 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:160px">'+esc(s.label)+(done?' <span style="font-size:10px">\u2713</span>':(pend?' <span style="font-size:10px">pending \u2014 not applied yet</span>':''))+'</span>'
       +'<span class="sli-sub" style="flex:1 1 auto;min-width:30px;max-width:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;direction:rtl;text-align:left" data-tip="'+esc(s.path)+'">'+esc(s.path)+'</span>'
       +'<select id="sndAssignSel-'+i+'" onchange="rememberSoundSectionChoice('+i+',this.value)" style="background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:3px 6px;border-radius:var(--radius);font-size:11px;width:150px;flex-shrink:0" data-tip="Pick a section here, then click the Assign All Picked Sections/Rules button above the list to commit every picked section/rule at once">'+secOptsHtml+'</select>'
       +'<select id="sndAssignRuleSel-'+i+'" onchange="rememberSoundRuleChoice('+i+',this.value)" style="background:var(--bg);border:1px solid var(--border2);color:var(--text3);padding:3px 6px;border-radius:var(--radius);font-size:11px;width:150px;flex-shrink:0" data-tip="Pick a single rule here, then click the Assign All Picked Sections/Rules button above the list to commit every picked section/rule at once">'+ruleOptsHtml+'</select>'
@@ -42082,6 +42094,7 @@ function rememberSoundSectionChoice(soundIdx,sectionId){
   sound.lastAssignedSection=sectionId||undefined;
   saveState();
   updateAssignAllButtonState();
+  if(sectionId)toast('Picked \u2014 not applied yet. Click \u201C\u26A1 Assign All Picked Sections/Rules\u201D to apply.','inf');
 }
 function rememberSoundRuleChoice(soundIdx,ruleId){
   const sound=(S.customSounds||[])[soundIdx];
@@ -42089,6 +42102,7 @@ function rememberSoundRuleChoice(soundIdx,ruleId){
   sound.lastAssignedRule=ruleId||undefined;
   saveState();
   updateAssignAllButtonState();
+  if(ruleId)toast('Picked \u2014 not applied yet. Click \u201C\u26A1 Assign All Picked Sections/Rules\u201D to apply.','inf');
 }
 function updateAssignAllButtonState(){
   const btn=document.getElementById('sndAssignAllBtn');
@@ -42099,6 +42113,8 @@ function updateAssignAllButtonState(){
     const ruleSel=document.getElementById('sndAssignRuleSel-'+i);
     return(secSel&&secSel.value)||(ruleSel&&ruleSel.value);
   });
+  const n=list.filter(x=>sndState(x)==='pending').length;
+  btn.textContent='\u26A1 Assign All Picked Sections/Rules'+(n?' ('+n+' pending)':'');
   btn.disabled=!anyPicked;
   btn.style.opacity=anyPicked?'':'.4';
   btn.style.cursor=anyPicked?'':'not-allowed';
