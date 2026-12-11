@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.259
+  MirrorFilter Web — VERSION 5.260
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -29912,6 +29912,12 @@ const MF_EXTRACTOR_SRC = "#!/usr/bin/env node\n/*\n * MirrorFilter \u2014 base-i
 
 window.__MF_DEFAULT_TODO__ = [
   {
+    "seedId": "materials-add-sound",
+    "seedIntoExisting": true,
+    "text": "Add a sound to the new Materials section (1.0 crafting materials: Crimson Iron, Bloodvials, etc.). It was created with no sound and Bronze/Splinters styling. Set the sound and colours on its six tier rules; only Untiered is enabled until Auto-Tier fills the others.",
+    "done": false
+  },
+  {
     "seedId": "basedata-refresh-in-tool",
     "seedIntoExisting": true,
     "text": "Move the base-data refresh INTO the tool: a \u201CRefresh base data\u201D button in Resources that fetches poe2db THROUGH THE CLOUDFLARE WORKER (a browser page cannot fetch poe2db directly \u2014 CORS), parses it with the same logic as extract_basedata.js, and stores the table in IndexedDB. Tooltips would read the stored table first and fall back to the embedded one, so no script, no file, no pasting. Needs: a new Worker route, the parser ported into index.html, a stored \u201Clast refreshed\u201D date with a nudge after a patch, and a visible count + spot-check prompt so a bad fetch cannot silently replace good data. NOTE: none of this is testable from the build sandbox (no network to poe2db or the Worker), so it has to be built in small steps with the user verifying each one \u2014 the offline parser took six attempts for exactly this reason.",
@@ -30026,7 +30032,7 @@ function normalizeOperatorSpacing(valStr){
 const LEAGUE_TIMELINE=['Dawn of the Hunt','Rise of the Abyssal','Runes of Aldur','Forbidden Rites','Conquerors of Wraeclast'];
 const MF_BT_RENAMES={'Sword Spear':'Bladed Spear','Rune of Acrobatics':'Rune of Liberation','Mirage Archer':'Projected Mirage'};
 const MF_BT_RETIRED=['Vision Rune','Lesser Vision Rune','Greater Vision Rune','Omen of Chaotic Rarity','Omen of Chaotic Quantity','Omen of Chaotic Monsters','Omen of Chaotic Effectiveness',"Brutus' Brain"];
-const MF_NEW_10=[{sec:'Soul Cores',rule:'Untiered',names:['Soul Core of Vizoma']},{sec:'Runes',rule:'Untiered',names:["Legacy of Adonia's Ego", "Legacy of Aegis Aurora", "Legacy of Alkem Eira", "Legacy of Amor Mandragora", "Legacy of Ashrend", "Legacy of Blackbraid", "Legacy of Bluetongue", "Legacy of Brain Rattler", "Legacy of Bramblejack", "Legacy of Briarpatch", "Legacy of Briskwrap", "Legacy of Bristleboar", "Legacy of Brynhand's Mark", "Legacy of Bushwhack", "Legacy of Candlemaker", "Legacy of Chernobog's Pillar", "Legacy of Crown of Thorns", "Legacy of Cursecarver", "Legacy of Deathblow", "Legacy of Deidbell", "Legacy of Dionadair", "Legacy of Duality", "Legacy of Dunkelhalt", "Legacy of Dusk Vigil", "Legacy of Edyrns Tusks", "Legacy of Elevore", "Legacy of Erian's Cobble", "Legacy of Ervig's Cane", "Legacy of Eyes of the Runefather", "Legacy of Ezomyte Peak", "Legacy of Facebreaker", "Legacy of Foxshade", "Legacy of Gatecrasher", "Legacy of Greentusk", "Legacy of Greymake", "Legacy of Hoghunt", "Legacy of Horns of Brynden", "Legacy of Horns of Bynden", "Legacy of Hrimnor's Hymn", "Legacy of Ironbound", "Legacy of Keeper of the Arc", "Legacy of Kingsguard", "Legacy of Legionstride", "Legacy of Lifesprig", "Legacy of Mjölner", "Legacy of Northpaw", "Legacy of Oaksworn", "Legacy of Obern's Bastion", "Legacy of Olrovasara", "Legacy of Quill Rain", "Legacy of Redbeak", "Legacy of Rondel de Ezo", "Legacy of Runeseeker's Call", "Legacy of Serle's Grit", "Legacy of Seske's Spoon", "Legacy of Shiversting", "Legacy of Spiteful Floret", "Legacy of Starkonja's Head", "Legacy of Svalinn", "Legacy of The Blood Thorn", "Legacy of The Fallen Formation", "Legacy of The Knight-errant", "Legacy of The Sentry", "Legacy of The Smiling Knight", "Legacy of The Unleashed", "Legacy of The Vile Knight", "Legacy of Trampletoe", "Legacy of Trenchtimbre", "Legacy of Twisted Empyrean", "Legacy of Tyranny's Grip", "Legacy of Wanderlust", "Legacy of Wings of Caelyn", "Legacy of Winter's Bite", "Legacy of Wulfsbane"]}];
+const MF_NEW_10=[{sec:'Soul Cores',rule:'Untiered',names:['Soul Core of Vizoma']},{sec:'Materials',rule:'Untiered',create:{after:'Splinters',clone:'Splinters',name:'Materials'},names:["Crimson Iron", "Sanguine Iron", "Sovereign Iron", "Crimson Copper", "Scarlet Hide", "Incurable Hide", "Undying Hide", "Crimson Leather", "Vermilion Gold", "Auric Gold", "Eternal Gold", "Crimson Silver", "Raw Bloodstone", "Bloodvial of Komaki", "Bloodvial of Eldra", "Bloodvial of Rithva", "Bloodvial of Sevira", "Mark of Silas"]},{sec:'Runes',rule:'Untiered',names:["Legacy of Adonia's Ego", "Legacy of Aegis Aurora", "Legacy of Alkem Eira", "Legacy of Amor Mandragora", "Legacy of Ashrend", "Legacy of Blackbraid", "Legacy of Bluetongue", "Legacy of Brain Rattler", "Legacy of Bramblejack", "Legacy of Briarpatch", "Legacy of Briskwrap", "Legacy of Bristleboar", "Legacy of Brynhand's Mark", "Legacy of Bushwhack", "Legacy of Candlemaker", "Legacy of Chernobog's Pillar", "Legacy of Crown of Thorns", "Legacy of Cursecarver", "Legacy of Deathblow", "Legacy of Deidbell", "Legacy of Dionadair", "Legacy of Duality", "Legacy of Dunkelhalt", "Legacy of Dusk Vigil", "Legacy of Edyrns Tusks", "Legacy of Elevore", "Legacy of Erian's Cobble", "Legacy of Ervig's Cane", "Legacy of Eyes of the Runefather", "Legacy of Ezomyte Peak", "Legacy of Facebreaker", "Legacy of Foxshade", "Legacy of Gatecrasher", "Legacy of Greentusk", "Legacy of Greymake", "Legacy of Hoghunt", "Legacy of Horns of Brynden", "Legacy of Horns of Bynden", "Legacy of Hrimnor's Hymn", "Legacy of Ironbound", "Legacy of Keeper of the Arc", "Legacy of Kingsguard", "Legacy of Legionstride", "Legacy of Lifesprig", "Legacy of Mjölner", "Legacy of Northpaw", "Legacy of Oaksworn", "Legacy of Obern's Bastion", "Legacy of Olrovasara", "Legacy of Quill Rain", "Legacy of Redbeak", "Legacy of Rondel de Ezo", "Legacy of Runeseeker's Call", "Legacy of Serle's Grit", "Legacy of Seske's Spoon", "Legacy of Shiversting", "Legacy of Spiteful Floret", "Legacy of Starkonja's Head", "Legacy of Svalinn", "Legacy of The Blood Thorn", "Legacy of The Fallen Formation", "Legacy of The Knight-errant", "Legacy of The Sentry", "Legacy of The Smiling Knight", "Legacy of The Unleashed", "Legacy of The Vile Knight", "Legacy of Trampletoe", "Legacy of Trenchtimbre", "Legacy of Twisted Empyrean", "Legacy of Tyranny's Grip", "Legacy of Wanderlust", "Legacy of Wings of Caelyn", "Legacy of Winter's Bite", "Legacy of Wulfsbane"]}];
 const MF_NEW_SHIELD_CLASSES=['Tower Shields','Crest Shields','Targes'];
 function mfRenameBT(list){ const out=[]; for(const b of list){ const n=MF_BT_RENAMES[b]||b; if(!out.includes(n)) out.push(n); } return out; }
 // Newest first for the dropdown, then Standard. Derived — don't edit.
@@ -33413,6 +33419,10 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.260',changes:[
+    'Batch 3 (materials): the new-items prompt can now create a section. It adds \u201CMaterials\u201D (after Splinters) with the usual six rules, A\u2013E and Untiered, and puts the 18 new 1.0 crafting materials (Crimson Iron, Bloodvials, Mark of Silas and so on) in Untiered. Styling is copied from Splinters; there is NO SOUND yet \u2014 a reminder was added to Planned Features & To-Do. Only Untiered is enabled; Auto-Tier turns tier rules on as it fills them.',
+    'Standard league: BaseType availability filtering treats Standard as having everything, as before.'
+  ]},
   {v:'5.259',changes:[
     'Batch 3 (Legacy runes): the new-items prompt now also adds every \u201CLegacy of \u2026\u201D rune (74 names: the 11 new ones, Legacy of Eyes of the Runefather \u2014 renamed from Legacy of A Worthy Foe \u2014 and the rest already in the database) to Runes \u203A Untiered. Auto-Tier can then place the priced ones.',
     'Legacy of Kingsguard is included; the notes say it was disabled, not removed, so the name still exists.'
@@ -37802,7 +37812,7 @@ const CSUGG_BASETYPES_POE2=[
   'Lesser Essence of Seeking','Lesser Essence of Sorcery','Lesser Essence of Thawing',
   'Lesser Essence of the Body','Lesser Essence of the Infinite','Lesser Essence of the Mind',
   'Amphora Relic','Coffer Relic','Incense Relic','Seal Relic','Tapestry Relic','Urn Relic',
-  'Vase Relic','Legacy of Eyes of the Runefather','Legacy of Seske\'s Spoon','Legacy of Ervig\'s Cane','Legacy of Gatecrasher','Legacy of Horns of Brynden','Legacy of Winter\'s Bite','Legacy of Shiversting','Legacy of Greentusk','Legacy of Bluetongue','Legacy of Redbeak','Legacy of Aegis Aurora','Legacy of The Fallen Formation','Legacy of Adonia\'s Ego','Legacy of Alkem Eira',
+  'Vase Relic','Legacy of Eyes of the Runefather','Crimson Iron','Sanguine Iron','Sovereign Iron','Crimson Copper','Scarlet Hide','Incurable Hide','Undying Hide','Crimson Leather','Vermilion Gold','Auric Gold','Eternal Gold','Crimson Silver','Raw Bloodstone','Bloodvial of Komaki','Bloodvial of Eldra','Bloodvial of Rithva','Bloodvial of Sevira','Mark of Silas','Legacy of Seske\'s Spoon','Legacy of Ervig\'s Cane','Legacy of Gatecrasher','Legacy of Horns of Brynden','Legacy of Winter\'s Bite','Legacy of Shiversting','Legacy of Greentusk','Legacy of Bluetongue','Legacy of Redbeak','Legacy of Aegis Aurora','Legacy of The Fallen Formation','Legacy of Adonia\'s Ego','Legacy of Alkem Eira',
   'Legacy of Amor Mandragora','Legacy of Ashrend','Legacy of Blackbraid','Legacy of Brain Rattler',
   'Legacy of Bramblejack','Legacy of Briarpatch','Legacy of Briskwrap','Legacy of Bristleboar',
   'Legacy of Brynhand\'s Mark','Legacy of Bushwhack','Legacy of Candlemaker',
@@ -42964,6 +42974,10 @@ function mfNewScan(){
     const rule=(S.rules||[]).find(r=>secPath(r.section)===e.sec&&r.name===e.rule);
     const names=e.names.filter(n=>!have.has(n)&&!done.has(n));
     if(!names.length) return;
+    if(!rule&&e.create){
+      const src=(S.rules||[]).filter(r=>secPath(r.section)===e.create.clone);
+      if(src.length===6&&!(S.sectionTree||[]).some(n=>n.name===e.create.name)){ jobs.push({rule:null,e,names,create:true}); return; }
+    }
     if(!rule||!rule.conditions||!Array.isArray(rule.conditions.BaseType)){ missing.push(e); return; }
     jobs.push({rule,e,names});
   });
@@ -42971,14 +42985,29 @@ function mfNewScan(){
 }
 function mfNewApply(){
   const {jobs}=mfNewScan(); if(!jobs.length) return;
-  const lines=jobs.map(j=>'  '+j.e.sec+' \u203A '+j.e.rule+':  + '+(j.names.length>6?j.names.length+' names (e.g. '+j.names.slice(0,3).join(', ')+' \u2026)':j.names.join(', + ')));
+  const lines=jobs.map(j=>(j.create?'  NEW SECTION \u201C'+j.e.create.name+'\u201D (after '+j.e.create.after+', six tier rules A\u2013E + Untiered, no sound yet) \u203A Untiered:  + ':'  '+j.e.sec+' \u203A '+j.e.rule+':  + ')+(j.names.length>6?j.names.length+' names (e.g. '+j.names.slice(0,3).join(', ')+' \u2026)':j.names.join(', + ')));
   if(!confirm('Add new 1.0 items to your rules?\n\n'+lines.join('\n')+'\n\nThey go in the section\u2019s Untiered rule, so Auto-Tier can place them by price. A backup is saved first.')) return;
   saveNamedBackup('auto-pre-1.0-newitems', JSON.parse(JSON.stringify(S)));
   const done=new Set(S.__mf10Added||[]); let n=0;
-  jobs.forEach(j=>{ j.names.forEach(x=>{ j.rule.conditions.BaseType.push(x); done.add(x); n++; }); });
+  jobs.forEach(j=>{
+    if(j.create){
+      const c=j.e.create, newId=genSecId();
+      const at=S.sectionTree.findIndex(x=>x.name===c.after);
+      const node={id:newId,name:c.name,children:[]};
+      if(at>=0) S.sectionTree.splice(at+1,0,node); else S.sectionTree.push(node);
+      const src=S.rules.filter(r=>secPath(r.section)===c.clone);
+      const made=src.map((r,i)=>{ const x=JSON.parse(JSON.stringify(r)); x.id='mf10_'+newId+'_'+i; x.section=newId; x.enabled=false; x.chaosValue=0; x.visuals.sound='None'; x.conditions={ClassOp:'==',Class:['Currency','Stackable Currency'],BaseTypeOp:'==',BaseType:[]}; return x; });
+      const last=S.rules.map(r=>secPath(r.section)===c.clone).lastIndexOf(true);
+      S.rules.splice(last+1,0,...made);
+      j.rule=made.find(r=>r.name===j.e.rule); j.rule.enabled=true;
+      if(!S.collapsedSecs) S.collapsedSecs={}; S.collapsedSecs[newId]=false;
+      syncSecOrder();
+    }
+    j.names.forEach(x=>{ j.rule.conditions.BaseType.push(x); done.add(x); n++; });
+  });
   S.__mf10Added=[...done];
   saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
-  toast('Added '+n+' new item'+(n!==1?'s':'')+'.','ok');
+  toast('Added '+n+' new item'+(n!==1?'s':'')+'.'+(jobs.some(j=>j.create)?' New \u201CMaterials\u201D section has no sound yet \u2014 see Planned Features & To-Do.':''),'ok');
 }
 function mfShieldScan(){
   const hits=[],skipped=[];
