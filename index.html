@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.260
+  MirrorFilter Web — VERSION 5.261
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -1182,7 +1182,7 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
       <span class="coll-caret" id="ss-sounds-caret" style="margin-left:auto;font-size:11px;color:var(--text3);transition:transform .14s;display:inline-block;transform:">▶</span>
     </div>
     <div class="ss-body" id="ss-sounds-body" style="display:none">
-      <div class="ibox">Add <strong>.mp3, .wav, or .ogg sound file paths</strong> from your PC. They appear in the Alert Sound dropdown alongside the 16 default game sounds. Exports as <code>CustomAlertSound "path" 300</code>. These are stored in your saved data (not the .filter file itself) — the .filter only lists their labels in a header comment for reference.</div>
+      <div class="ibox">Add <strong>.mp3, .wav, or .ogg sound file paths</strong> from your PC. They appear in the Alert Sound dropdown alongside the 16 default game sounds. Exports as <code>CustomAlertSound "path" 300</code>. A .filter file is plain text and cannot contain audio; the game loads each sound from the path written in the filter, so the sound files must stay on your PC at that path. The paths and labels are kept in your saved data and in your backups.</div>
       <button id="sndAssignAllBtn" class="sh-btn" onclick="assignAllSounds()" disabled data-tip="Commits every section/rule currently picked below in one go. Stays disabled until at least one row has an actual section or rule selected — rows still showing the placeholder are skipped entirely." style="width:100%;margin-bottom:8px;padding:6px;font-weight:700;opacity:.4;cursor:not-allowed">⚡ Assign All Picked Sections/Rules</button>
       <div class="slist" id="soundList"></div>
       <div class="sir">
@@ -1193,7 +1193,12 @@ html.theme-tex-storm .ss,html.theme-tex-storm .card,html.theme-tex-storm .ri,htm
       </div>
       <input type="file" id="sndFilePicker" accept=".mp3,.wav,.ogg" style="display:none" onchange="handleSndFilePick(this)">
       <div style="margin-top:10px;padding-top:10px;border-top:1px solid var(--border)">
-        <button class="sh-btn" onclick="browseMultipleSoundFiles()" data-tip="Pick several .mp3/.wav/.ogg files at once using your OS's native file picker — for adding many custom sounds in one go">📁 Browse Multiple Files…</button>
+        <div style="display:flex;gap:6px;align-items:center;margin-bottom:6px;flex-wrap:wrap">
+          <span style="font-size:11px;color:var(--text3)">Folder the files are in:</span>
+          <input type="text" id="sndStagePrefix" class="wide" placeholder="e.g. C:\\Users\\you\\Documents\\My Games\\Path of Exile 2\\Sounds (optional)" oninput="try{localStorage.setItem('mf_snd_prefix',this.value)}catch(e){}renderSndStaging()" style="flex:1;min-width:220px">
+        </div>
+        <button class="sh-btn" onclick="browseMultipleSoundFiles()" data-tip="Pick several .mp3/.wav/.ogg files at once. Browsers only reveal file names, not folders, so type the folder above and it is put in front of every name.">📁 Browse Multiple Files…</button>
+        <input type="file" id="sndMultiPicker" accept=".mp3,.wav,.ogg" multiple style="display:none" onchange="handleSndMultiPick(this)">
         <div id="sndStagingArea"></div>
       </div>
     </div>
@@ -33419,6 +33424,11 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.261',changes:[
+    'Fixed: Resources \u203A Custom Alert Sounds \u203A \u201CBrowse Multiple Files\u201D did nothing (it called a desktop-only helper). It now opens the normal file picker with multi-select.',
+    'New \u201CFolder the files are in\u201D box: browsers only expose file names, so the folder you type is put in front of each name (remembered between visits). Labels stay editable before Add All.',
+    'Clarified the note: a .filter is plain text and cannot hold audio, so sounds remain files on your PC referenced by path.'
+  ]},
   {v:'5.260',changes:[
     'Batch 3 (materials): the new-items prompt can now create a section. It adds \u201CMaterials\u201D (after Splinters) with the usual six rules, A\u2013E and Untiered, and puts the 18 new 1.0 crafting materials (Crimson Iron, Bloodvials, Mark of Silas and so on) in Untiered. Styling is copied from Splinters; there is NO SOUND yet \u2014 a reminder was added to Planned Features & To-Do. Only Untiered is enabled; Auto-Tier turns tier rules on as it fills them.',
     'Standard league: BaseType availability filtering treats Standard as having everything, as before.'
@@ -44551,34 +44561,32 @@ function handleSndFilePick(input){
   toast('Browser security limits file path access. The label has been set — please paste the full file path manually.','inf');
   input.value='';
 }
-let _sndStaging=[];  // [{path,label}] — files picked via the native multi-file dialog, awaiting review before being added
-async function browseMultipleSoundFiles(){
-  try{
-    const d=await API('/api/browse-sound-files','POST',{});
-    if(!d.paths||!d.paths.length){
-      if(d.error)toast('Could not open file picker: '+d.error,'err');
-      return;  // user cancelled — nothing to do
-    }
-    _sndStaging=d.paths.map(p=>{
-      const filename=p.split(/[\\/]/).pop();
-      const label=filename.replace(/\.[^.]+$/,'');
-      return {path:p,label};
-    });
-    renderSndStaging();
-    toast('Selected '+d.paths.length+' file'+(d.paths.length!==1?'s':'')+' — review the labels below, then Add All','inf');
-  }catch(e){
-    toast('Could not open file picker: '+(e.message||e),'err');
-  }
+let _sndStaging=[];  // [{name,label}] — files picked via the multi-file dialog, awaiting review before being added
+function sndPrefix(){const e=document.getElementById('sndStagePrefix');let v=e?e.value.trim():'';if(v&&!/[\\/]$/.test(v))v+=(v.indexOf('/')>=0&&v.indexOf('\\')<0)?'/':'\\';return v;}
+function sndFullPath(item){return sndPrefix()+item.name;}
+function browseMultipleSoundFiles(){
+  const e=document.getElementById('sndStagePrefix');
+  if(e&&!e.value){try{e.value=localStorage.getItem('mf_snd_prefix')||'';}catch(_){}}
+  const inp=document.getElementById('sndMultiPicker');if(inp)inp.click();
+}
+function handleSndMultiPick(input){
+  if(!input.files||!input.files.length)return;
+  const seen=new Set(_sndStaging.map(x=>x.name));
+  Array.from(input.files).forEach(f=>{if(!seen.has(f.name)){seen.add(f.name);_sndStaging.push({name:f.name,label:f.name.replace(/\.[^.]+$/,'')});}});
+  input.value='';
+  renderSndStaging();
+  toast('Selected '+_sndStaging.length+' file'+(_sndStaging.length!==1?'s':'')+' \u2014 set the folder, review the labels, then Add All','inf');
 }
 function renderSndStaging(){
   const div=document.getElementById('sndStagingArea');
   if(!div)return;
   if(!_sndStaging.length){div.innerHTML='';return;}
-  let html='<div style="font-size:11px;color:var(--text3);margin:8px 0 4px">'+_sndStaging.length+' file'+(_sndStaging.length!==1?'s':'')+' selected — edit any label, remove any you don\'t want, then add them all at once:</div>';
+  let html='<div style="font-size:11px;color:var(--text3);margin:8px 0 4px">'+_sndStaging.length+' file'+(_sndStaging.length!==1?'s':'')+' selected \u2014 edit any label, remove any you don\'t want, then add them all at once:</div>';
   _sndStaging.forEach((item,i)=>{
+    const fp=sndFullPath(item);
     html+='<div class="sir" style="margin-bottom:4px">'
       +'<input type="text" value="'+esc(item.label)+'" oninput="_sndStaging['+i+'].label=this.value" style="flex:0 0 180px" placeholder="Label">'
-      +'<span style="flex:1;font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-tip="'+esc(item.path)+'">'+esc(item.path)+'</span>'
+      +'<span style="flex:1;font-size:11px;color:var(--text3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap" data-tip="'+esc(fp)+'">'+esc(fp)+'</span>'
       +'<span class="sli-x" onclick="removeSndStaging('+i+')" data-tip="Remove from this batch">\u00d7</span>'
       +'</div>';
   });
@@ -44595,11 +44603,12 @@ function addAllStagedSounds(){
   const totalStaged=_sndStaging.length;
   let added=0,skipped=0;
   _sndStaging.forEach(item=>{
-    const label=item.label.trim()||item.path.split(/[\\/]/).pop();
-    if(S.customSounds.some(s=>s.path===item.path)){
+    const label=item.label.trim()||item.name.replace(/\.[^.]+$/,'');
+    const path=sndFullPath(item);
+    if(S.customSounds.some(s=>s.path===path)){
       skipped++;
     } else {
-      S.customSounds.push({label,path:item.path});
+      S.customSounds.push({label,path});
       added++;
     }
   });
