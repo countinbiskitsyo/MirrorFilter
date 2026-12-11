@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.263
+  MirrorFilter Web — VERSION 5.264
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -33424,6 +33424,9 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.264',changes:[
+    'Value picker (BaseType, Class, mods): clicking an item no longer wipes the search box, so the other matches stay on screen and you can click each one. The search text is selected, so typing a new search still replaces it. Multi-select itself already existed: click rows, Shift+click for a range, or \u201CSelect All\u201D (acts on whatever the search currently shows), then \u201CAdd (N)\u201D.'
+  ]},
   {v:'5.263',changes:[
     'Added to the BaseType database (suggestions/autocomplete only; no rules changed): Sevira\'s First/Second/Third Signet, Prospero\'s Coin, Anemic Flask, Scarlet Pendant, Loaded Belt.'
   ]},
@@ -38750,11 +38753,10 @@ function buildValuePicker(key, onCommit, onCancel){
           // Clear the search box once something is picked. Typing "Glass
           // Shank", clicking it, then having to select and delete the text
           // before searching again was the slow part of adding several values.
-          searchInp.value='';
           _lastClickedIdx=null;
           refreshUI();
-          renderItemList('');
-          searchInp.focus();
+          renderItemList(searchInp.value);
+          searchInp.focus();searchInp.select();
         };
         row.dataset.value=v;
         row.draggable=false;
