@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.255
+  MirrorFilter Web — VERSION 5.257
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -8119,7 +8119,7 @@ window.__MF_EXAMPLE__ = {
           "Lingering Illusion",
           "Magma Barrier",
           "Mana Remnants",
-          "Mirage Archer",
+          "Projected Mirage",
           "Overwhelming Presence",
           "Plague Bearer",
           "Raging Spirits",
@@ -30024,7 +30024,8 @@ function normalizeOperatorSpacing(valStr){
 // The name must match poe.ninja's league string exactly, because it is sent
 // there verbatim by Auto-Tier.
 const LEAGUE_TIMELINE=['Dawn of the Hunt','Rise of the Abyssal','Runes of Aldur','Forbidden Rites','Conquerors of Wraeclast'];
-const MF_BT_RENAMES={'Sword Spear':'Bladed Spear','Rune of Acrobatics':'Rune of Liberation'};
+const MF_BT_RENAMES={'Sword Spear':'Bladed Spear','Rune of Acrobatics':'Rune of Liberation','Mirage Archer':'Projected Mirage'};
+const MF_BT_RETIRED=['Vision Rune','Lesser Vision Rune','Greater Vision Rune','Omen of Chaotic Rarity','Omen of Chaotic Quantity','Omen of Chaotic Monsters','Omen of Chaotic Effectiveness',"Brutus' Brain"];
 const MF_NEW_SHIELD_CLASSES=['Tower Shields','Crest Shields','Targes'];
 function mfRenameBT(list){ const out=[]; for(const b of list){ const n=MF_BT_RENAMES[b]||b; if(!out.includes(n)) out.push(n); } return out; }
 // Newest first for the dropdown, then Standard. Derived — don't edit.
@@ -33411,6 +33412,14 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.257',changes:[
+    'Batch 2 of the 1.0 pass: shields. 1.0 split the Shields class into Tower Shields, Crest Shields and Targes. A prompt lists which sections are affected and, on confirm, replaces \u201CShields\u201D with the three new classes in the same spot of each Class list (Hide rules, Off-hands, crafting bases, Unique gear and so on). Structure, rule names and order are unchanged. A backup is taken first.'
+  ]},
+  {v:'5.256',changes:[
+    'The v5.255 \u201Cadd new shield classes\u201D prompt is switched off. Shields will be restructured section by section with your approval instead.',
+    'Batch 1 of the 1.0 pass: name fixes only. Mirage Archer \u2192 Projected Mirage (auto, same as the other renames).',
+    'Retired in 1.0: Vision Rune, Lesser/Greater Vision Rune, four Omens of Chaotic (Rarity, Quantity, Monsters, Effectiveness) and Brutus\u2019 Brain. If any rule still lists one, a prompt shows exactly which rules and names, and removes them only when you confirm. A backup is taken first. A rule is never emptied by this.'
+  ]},
   {v:'5.255',changes:[
     '1.0 prep. Renamed BaseTypes (they stop PoE2 loading the filter if left): Sword Spear \u2192 Bladed Spear, Rune of Acrobatics \u2192 Rune of Liberation. Applied to saved rules on load AND at export.',
     'Shields split into Tower Shields / Crest Shields / Targes. Added to Class suggestions. On load, if any rule uses Class "Shields", a prompt offers to add the three new classes (Bucklers untouched).',
@@ -35308,13 +35317,14 @@ async function init(){
     try{
       let _ren=0;
       (S.rules||[]).forEach(r=>{ const c=r.conditions; if(c&&Array.isArray(c.BaseType)&&c.BaseType.some(b=>MF_BT_RENAMES[b])){ _ren++; c.BaseType=mfRenameBT(c.BaseType); } });
-      if(_ren){ saveNamedBackup('auto-pre-1.0-rename', JSON.parse(JSON.stringify(S))); setTimeout(()=>toast('1.0: renamed BaseTypes in '+_ren+' rule'+(_ren!==1?'s':'')+' (Sword Spear, Rune of Acrobatics).','ok'),900); saveState(); }
-      const _sh=(S.rules||[]).filter(r=>{ const c=r.conditions; return c&&Array.isArray(c.Class)&&c.Class.includes('Shields')&&!MF_NEW_SHIELD_CLASSES.every(k=>c.Class.includes(k)); });
-      if(_sh.length&&!S.__mf10ShieldsAsked){
-        setTimeout(()=>toast('1.0 split Shields into Tower Shields, Crest Shields and Targes. '+_sh.length+' rule'+(_sh.length!==1?'s use':' uses')+' Class "Shields".','inf',{label:'Add new classes',onClick:()=>{
-          _sh.forEach(r=>{ MF_NEW_SHIELD_CLASSES.forEach(k=>{ if(!r.conditions.Class.includes(k)) r.conditions.Class.push(k); }); });
-          S.__mf10ShieldsAsked=true; saveState(); renderList(); toast('Added to '+_sh.length+' rule'+(_sh.length!==1?'s':'')+'.','ok');
-        }},false,60000),1600);
+      if(_ren){ saveNamedBackup('auto-pre-1.0-rename', JSON.parse(JSON.stringify(S))); setTimeout(()=>toast('1.0: renamed BaseTypes in '+_ren+' rule'+(_ren!==1?'s':'')+' (Sword Spear, Rune of Acrobatics, Mirage Archer).','ok'),900); saveState(); }
+      const _shs=mfShieldScan().hits;
+      if(_shs.length){
+        setTimeout(()=>toast('1.0 split Shields into Tower Shields, Crest Shields and Targes. '+_shs.length+' of your rules still list \u201CShields\u201D.','inf',{label:'Review & apply',onClick:mfShieldApply},false,90000),1600);
+      }
+      const _ret=mfRetiredScan();
+      if(_ret.length){
+        setTimeout(()=>toast('1.0 retired '+_ret.reduce((a,h)=>a+h.bad.length,0)+' name'+(_ret.reduce((a,h)=>a+h.bad.length,0)!==1?'s':'')+' still in your rules ('+_ret.length+' rule'+(_ret.length!==1?'s':'')+'). Retired names can stop the filter loading.','inf',{label:'Review & remove',onClick:mfRetiredApply},false,90000),2200);
       }
     }catch(e){ console.warn('[MirrorFilter] 1.0 migration skipped:',e); }
     // Restore game mode from saved state
@@ -37434,7 +37444,7 @@ const CSUGG_BASETYPES_POE2=[
   // Game8's list is confirmed incomplete, poe2wiki cites 23 total meta gems existing; only
   // these 8 new ones were verifiable this session, not the full set)
   'Barrier Invocation','Blasphemy','Cast on Dodge','Elemental Invocation','Hand of Chayula',
-  'Mirage Archer','Reaper\'s Invocation','Spell Totem','Savage Fury','Spellslinger',
+  'Projected Mirage','Reaper\'s Invocation','Spell Totem','Savage Fury','Spellslinger',
   'Fire Spell on Hit','Thundergod\'s Wrath','Cast on Charm Use','Hollow Form','Called Shots',
   'Mirage Deadeye','Spirit Vessel','Pounce','Ferocious Roar',
 // PoE2 BaseTypes — deduplicated master list, periodically cleaned. v5.151:
@@ -42918,6 +42928,36 @@ function knownBaseTypeSet(){
   const set=new Set(typeof ALL_BASETYPES!=='undefined'?ALL_BASETYPES:[]);
   (S.customBTs||[]).forEach(b=>set.add(typeof b==='string'?b:(b&&b.value)));
   return set;
+}
+function mfRetiredScan(){
+  const hits=[];
+  (S.rules||[]).forEach(r=>{ const c=r.conditions; if(!c||!Array.isArray(c.BaseType)) return; const bad=c.BaseType.filter(b=>MF_BT_RETIRED.includes(b)); if(bad.length) hits.push({r,bad}); });
+  return hits;
+}
+function mfRetiredApply(){
+  const hits=mfRetiredScan(); if(!hits.length) return;
+  const lines=hits.map(h=>'  '+secPath(h.r.section)+' \u203A '+(h.r.name||'(unnamed)')+':  '+h.bad.join(', '));
+  if(!confirm('Remove these names retired in 1.0?\n\n'+lines.join('\n')+'\n\nA backup is saved first.')) return;
+  saveNamedBackup('auto-pre-1.0-retired', JSON.parse(JSON.stringify(S)));
+  let n=0, skipped=0;
+  hits.forEach(h=>{ const left=h.r.conditions.BaseType.filter(b=>!MF_BT_RETIRED.includes(b)); if(!left.length){ skipped++; return; } n+=h.r.conditions.BaseType.length-left.length; h.r.conditions.BaseType=left; });
+  saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
+  toast('Removed '+n+' retired name'+(n!==1?'s':'')+(skipped?' ('+skipped+' rule'+(skipped!==1?'s':'')+' left alone: would have been emptied)':'')+'.','ok');
+}
+function mfShieldScan(){
+  const hits=[],skipped=[];
+  (S.rules||[]).forEach(r=>{ const c=r.conditions; if(!c||!Array.isArray(c.Class)||!c.Class.includes('Shields')) return; if((c.ClassOp||'').trim()!=='=='){ skipped.push(r); return; } hits.push(r); });
+  return {hits,skipped};
+}
+function mfShieldApply(){
+  const {hits,skipped}=mfShieldScan(); if(!hits.length) return;
+  const bySec={}; hits.forEach(r=>{ const k=secPath(r.section); bySec[k]=(bySec[k]||0)+1; });
+  const lines=Object.keys(bySec).map(k=>'  '+k+':  '+bySec[k]+' rule'+(bySec[k]!==1?'s':''));
+  if(!confirm('1.0 split Shields into Tower Shields, Crest Shields and Targes.\n\nIn '+hits.length+' rules, \u201CShields\u201D in the Class list will be replaced by those three classes (same spot in the list). Nothing else changes.\n\n'+lines.join('\n')+(skipped.length?'\n\n'+skipped.length+' rule(s) with a non-exact Class match are left alone.':'')+'\n\nA backup is saved first.')) return;
+  saveNamedBackup('auto-pre-1.0-shields', JSON.parse(JSON.stringify(S)));
+  hits.forEach(r=>{ const out=[]; r.conditions.Class.forEach(k=>{ if(k==='Shields'){ MF_NEW_SHIELD_CLASSES.forEach(n=>{ if(!out.includes(n)) out.push(n); }); } else if(!out.includes(k)) out.push(k); }); r.conditions.Class=out; });
+  saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
+  toast('Shields split applied to '+hits.length+' rule'+(hits.length!==1?'s':'')+'.','ok');
 }
 function findUnknownBaseTypes(){
   const known=knownBaseTypeSet();

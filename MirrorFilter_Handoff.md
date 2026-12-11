@@ -1,6 +1,6 @@
 # MirrorFilter — Handoff
 
-**Current version:** Web v5.255
+**Current version:** Web v5.257
 **Game patch:** current with PoE2 0.5.5 (Forbidden Rites) — **1.0 launches Dec 11**, see §7
 **Live site:** https://countinbiskitsyo.github.io/mirrorfilter/
 **Repo:** github.com/countinbiskitsyo/mirrorfilter
@@ -216,6 +216,8 @@ league naming shifts when PoE2 leaves early access.
 ---
 
 ## 8. OPEN ITEMS
+
+- **1.0 pass is BATCHED, each batch needs the user's approval first** (his filter is ultra-organised; keep the 0.5.5 structure). Batch 1 (v5.256) done: Mirage Archer rename + retired-name removal prompt (`MF_BT_RETIRED`, `mfRetiredApply`, confirm dialog lists rules). Batch 2 (v5.257) done: user chose "no restructure" \u2014 `mfShieldApply` replaces "Shields" with Tower Shields/Crest Shields/Targes in place in all ClassOp "==" lists (71 rules in his 12-09 backup, only Class lines change). Original plan was: Batch 2 shields \u2014 user wants shields SPLIT by the three classes (Tower Shields / Crest Shields / Targes) so each can be enabled/disabled as a section, like his defence-type split of Off-hands; layout not yet agreed. Hide rules + ~70 other rules list "Shields" in Class lists. Batch 3 new items per section with tier approval. Batch 4 crafting bases: handpicked from FilterBlade \u2014 user supplies names. Source of truth = his full backup JSON (not the old .filter).
 
 - **1.0 base data NOT regenerated (v5.255).** ~120 new Act 5/6 bases not in `__MF_BASEDATA__`; run `extract_basedata.js`, paste, update `BASEDATA_PATCH`/`BASEDATA_GENERATED`, then Run check.
 - **Shield classes unverified.** Patch notes: Tower Shields / Crest Shields / Targes are now classes. 5.255 offers to append them to rules using `Class "Shields"`. Confirm in-game hover whether `Shields` still matches; confirm the exact class strings.
