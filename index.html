@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.257
+  MirrorFilter Web — VERSION 5.259
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -30026,6 +30026,7 @@ function normalizeOperatorSpacing(valStr){
 const LEAGUE_TIMELINE=['Dawn of the Hunt','Rise of the Abyssal','Runes of Aldur','Forbidden Rites','Conquerors of Wraeclast'];
 const MF_BT_RENAMES={'Sword Spear':'Bladed Spear','Rune of Acrobatics':'Rune of Liberation','Mirage Archer':'Projected Mirage'};
 const MF_BT_RETIRED=['Vision Rune','Lesser Vision Rune','Greater Vision Rune','Omen of Chaotic Rarity','Omen of Chaotic Quantity','Omen of Chaotic Monsters','Omen of Chaotic Effectiveness',"Brutus' Brain"];
+const MF_NEW_10=[{sec:'Soul Cores',rule:'Untiered',names:['Soul Core of Vizoma']},{sec:'Runes',rule:'Untiered',names:["Legacy of Adonia's Ego", "Legacy of Aegis Aurora", "Legacy of Alkem Eira", "Legacy of Amor Mandragora", "Legacy of Ashrend", "Legacy of Blackbraid", "Legacy of Bluetongue", "Legacy of Brain Rattler", "Legacy of Bramblejack", "Legacy of Briarpatch", "Legacy of Briskwrap", "Legacy of Bristleboar", "Legacy of Brynhand's Mark", "Legacy of Bushwhack", "Legacy of Candlemaker", "Legacy of Chernobog's Pillar", "Legacy of Crown of Thorns", "Legacy of Cursecarver", "Legacy of Deathblow", "Legacy of Deidbell", "Legacy of Dionadair", "Legacy of Duality", "Legacy of Dunkelhalt", "Legacy of Dusk Vigil", "Legacy of Edyrns Tusks", "Legacy of Elevore", "Legacy of Erian's Cobble", "Legacy of Ervig's Cane", "Legacy of Eyes of the Runefather", "Legacy of Ezomyte Peak", "Legacy of Facebreaker", "Legacy of Foxshade", "Legacy of Gatecrasher", "Legacy of Greentusk", "Legacy of Greymake", "Legacy of Hoghunt", "Legacy of Horns of Brynden", "Legacy of Horns of Bynden", "Legacy of Hrimnor's Hymn", "Legacy of Ironbound", "Legacy of Keeper of the Arc", "Legacy of Kingsguard", "Legacy of Legionstride", "Legacy of Lifesprig", "Legacy of Mjölner", "Legacy of Northpaw", "Legacy of Oaksworn", "Legacy of Obern's Bastion", "Legacy of Olrovasara", "Legacy of Quill Rain", "Legacy of Redbeak", "Legacy of Rondel de Ezo", "Legacy of Runeseeker's Call", "Legacy of Serle's Grit", "Legacy of Seske's Spoon", "Legacy of Shiversting", "Legacy of Spiteful Floret", "Legacy of Starkonja's Head", "Legacy of Svalinn", "Legacy of The Blood Thorn", "Legacy of The Fallen Formation", "Legacy of The Knight-errant", "Legacy of The Sentry", "Legacy of The Smiling Knight", "Legacy of The Unleashed", "Legacy of The Vile Knight", "Legacy of Trampletoe", "Legacy of Trenchtimbre", "Legacy of Twisted Empyrean", "Legacy of Tyranny's Grip", "Legacy of Wanderlust", "Legacy of Wings of Caelyn", "Legacy of Winter's Bite", "Legacy of Wulfsbane"]}];
 const MF_NEW_SHIELD_CLASSES=['Tower Shields','Crest Shields','Targes'];
 function mfRenameBT(list){ const out=[]; for(const b of list){ const n=MF_BT_RENAMES[b]||b; if(!out.includes(n)) out.push(n); } return out; }
 // Newest first for the dropdown, then Standard. Derived — don't edit.
@@ -33412,6 +33413,13 @@ const BASEDATA_GENERATED='2026-10-07';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.259',changes:[
+    'Batch 3 (Legacy runes): the new-items prompt now also adds every \u201CLegacy of \u2026\u201D rune (74 names: the 11 new ones, Legacy of Eyes of the Runefather \u2014 renamed from Legacy of A Worthy Foe \u2014 and the rest already in the database) to Runes \u203A Untiered. Auto-Tier can then place the priced ones.',
+    'Legacy of Kingsguard is included; the notes say it was disabled, not removed, so the name still exists.'
+  ]},
+  {v:'5.258',changes:[
+    'Batch 3 (first part): new items. Soul Core of Vizoma goes into Soul Cores \u203A Untiered via a prompt that shows exactly what is added; Auto-Tier then places it by price. The same mechanism will carry later new-item batches.'
+  ]},
   {v:'5.257',changes:[
     'Batch 2 of the 1.0 pass: shields. 1.0 split the Shields class into Tower Shields, Crest Shields and Targes. A prompt lists which sections are affected and, on confirm, replaces \u201CShields\u201D with the three new classes in the same spot of each Class list (Hide rules, Off-hands, crafting bases, Unique gear and so on). Structure, rule names and order are unchanged. A backup is taken first.'
   ]},
@@ -35318,6 +35326,11 @@ async function init(){
       let _ren=0;
       (S.rules||[]).forEach(r=>{ const c=r.conditions; if(c&&Array.isArray(c.BaseType)&&c.BaseType.some(b=>MF_BT_RENAMES[b])){ _ren++; c.BaseType=mfRenameBT(c.BaseType); } });
       if(_ren){ saveNamedBackup('auto-pre-1.0-rename', JSON.parse(JSON.stringify(S))); setTimeout(()=>toast('1.0: renamed BaseTypes in '+_ren+' rule'+(_ren!==1?'s':'')+' (Sword Spear, Rune of Acrobatics, Mirage Archer).','ok'),900); saveState(); }
+      const _nw=mfNewScan().jobs;
+      if(_nw.length){
+        const _nn=_nw.reduce((a,j)=>a+j.names.length,0);
+        setTimeout(()=>toast('1.0 added '+_nn+' new item'+(_nn!==1?'s':'')+' your rules don\u2019t list yet.','inf',{label:'Review & add',onClick:mfNewApply},false,90000),2000);
+      }
       const _shs=mfShieldScan().hits;
       if(_shs.length){
         setTimeout(()=>toast('1.0 split Shields into Tower Shields, Crest Shields and Targes. '+_shs.length+' of your rules still list \u201CShields\u201D.','inf',{label:'Review & apply',onClick:mfShieldApply},false,90000),1600);
@@ -37789,7 +37802,7 @@ const CSUGG_BASETYPES_POE2=[
   'Lesser Essence of Seeking','Lesser Essence of Sorcery','Lesser Essence of Thawing',
   'Lesser Essence of the Body','Lesser Essence of the Infinite','Lesser Essence of the Mind',
   'Amphora Relic','Coffer Relic','Incense Relic','Seal Relic','Tapestry Relic','Urn Relic',
-  'Vase Relic','Legacy of A Worthy Foe','Legacy of Adonia\'s Ego','Legacy of Alkem Eira',
+  'Vase Relic','Legacy of Eyes of the Runefather','Legacy of Seske\'s Spoon','Legacy of Ervig\'s Cane','Legacy of Gatecrasher','Legacy of Horns of Brynden','Legacy of Winter\'s Bite','Legacy of Shiversting','Legacy of Greentusk','Legacy of Bluetongue','Legacy of Redbeak','Legacy of Aegis Aurora','Legacy of The Fallen Formation','Legacy of Adonia\'s Ego','Legacy of Alkem Eira',
   'Legacy of Amor Mandragora','Legacy of Ashrend','Legacy of Blackbraid','Legacy of Brain Rattler',
   'Legacy of Bramblejack','Legacy of Briarpatch','Legacy of Briskwrap','Legacy of Bristleboar',
   'Legacy of Brynhand\'s Mark','Legacy of Bushwhack','Legacy of Candlemaker',
@@ -42943,6 +42956,29 @@ function mfRetiredApply(){
   hits.forEach(h=>{ const left=h.r.conditions.BaseType.filter(b=>!MF_BT_RETIRED.includes(b)); if(!left.length){ skipped++; return; } n+=h.r.conditions.BaseType.length-left.length; h.r.conditions.BaseType=left; });
   saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
   toast('Removed '+n+' retired name'+(n!==1?'s':'')+(skipped?' ('+skipped+' rule'+(skipped!==1?'s':'')+' left alone: would have been emptied)':'')+'.','ok');
+}
+function mfNewScan(){
+  const have=new Set(); (S.rules||[]).forEach(r=>{ const c=r.conditions; if(c&&Array.isArray(c.BaseType)) c.BaseType.forEach(b=>have.add(b)); });
+  const done=new Set(S.__mf10Added||[]); const jobs=[], missing=[];
+  MF_NEW_10.forEach(e=>{
+    const rule=(S.rules||[]).find(r=>secPath(r.section)===e.sec&&r.name===e.rule);
+    const names=e.names.filter(n=>!have.has(n)&&!done.has(n));
+    if(!names.length) return;
+    if(!rule||!rule.conditions||!Array.isArray(rule.conditions.BaseType)){ missing.push(e); return; }
+    jobs.push({rule,e,names});
+  });
+  return {jobs,missing};
+}
+function mfNewApply(){
+  const {jobs}=mfNewScan(); if(!jobs.length) return;
+  const lines=jobs.map(j=>'  '+j.e.sec+' \u203A '+j.e.rule+':  + '+(j.names.length>6?j.names.length+' names (e.g. '+j.names.slice(0,3).join(', ')+' \u2026)':j.names.join(', + ')));
+  if(!confirm('Add new 1.0 items to your rules?\n\n'+lines.join('\n')+'\n\nThey go in the section\u2019s Untiered rule, so Auto-Tier can place them by price. A backup is saved first.')) return;
+  saveNamedBackup('auto-pre-1.0-newitems', JSON.parse(JSON.stringify(S)));
+  const done=new Set(S.__mf10Added||[]); let n=0;
+  jobs.forEach(j=>{ j.names.forEach(x=>{ j.rule.conditions.BaseType.push(x); done.add(x); n++; }); });
+  S.__mf10Added=[...done];
+  saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
+  toast('Added '+n+' new item'+(n!==1?'s':'')+'.','ok');
 }
 function mfShieldScan(){
   const hits=[],skipped=[];
