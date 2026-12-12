@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.268
+  MirrorFilter Web — VERSION 5.270
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -30663,11 +30663,18 @@ function _idb(){
   });
 }
 async function kvGet(k){ const db=await _idb(); return new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readonly"); const rq=tx.objectStore(STORE).get(k); rq.onsuccess=()=>res(rq.result); rq.onerror=()=>rej(rq.error); }); }
-async function kvSet(k,v){ const db=await _idb(); return new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readwrite"); tx.objectStore(STORE).put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
+async function kvSet(k,v){ _extrasNote(k,v); const db=await _idb(); return new Promise((res,rej)=>{ const tx=db.transaction(STORE,"readwrite"); tx.objectStore(STORE).put(v,k); tx.oncomplete=()=>res(); tx.onerror=()=>rej(tx.error); }); }
 
 const K_STATE="filter_data", K_DEFAULT="default_filter", K_TODO="todo_list",
       K_LINKS="helpful_links", K_MISSING="missing_values", K_CUSTOM="customizations",
       K_DIRHANDLE="dirHandle", K_METAPREFIX="meta:", K_TODOSEED="todo_seeded";
+
+const _EXTRA_KEYS={todo:K_TODO,todoSeeded:K_TODOSEED,links:K_LINKS,missing:K_MISSING,defaultFilter:K_DEFAULT};
+let _extrasCache={};
+function _extrasNote(k,v){ for(const n in _EXTRA_KEYS) if(_EXTRA_KEYS[n]===k){ try{ _extrasCache[n]=JSON.parse(JSON.stringify(v)); }catch(_){ } } }
+async function _loadExtras(){ for(const n in _EXTRA_KEYS){ try{ const v=await kvGet(_EXTRA_KEYS[n]); if(v!==undefined&&v!==null) _extrasCache[n]=v; }catch(_){ } } }
+function extrasSnapshot(){ const o=JSON.parse(JSON.stringify(_extrasCache)); try{ const sp=localStorage.getItem('mf_snd_prefix'); if(sp) o.sndPrefix=sp; }catch(_){ } return o; }
+async function importExtras(x){ if(!x) return; for(const n in _EXTRA_KEYS){ if(x[n]!==undefined&&x[n]!==null){ try{ await kvSet(_EXTRA_KEYS[n],x[n]); }catch(_){ } } } if(x.sndPrefix){ try{ localStorage.setItem('mf_snd_prefix',x.sndPrefix); }catch(_){ } } }
 
 /* ---------- File System Access ---------- */
 const FS_SUPPORTED = ("showDirectoryPicker" in window);
@@ -30890,8 +30897,9 @@ async function webAPI(path, method="GET", body=null){
       const scope=entry.scope||"filter";
       const out={location:loc, scope, ok:false};
       try{
-        const handle=entry.handle||_dirHandle;
-        if(handle && await fsEnsurePerm(handle)){
+        const handle=entry.handle;
+        if(!handle){ out.needsRelink=true; out.error="no folder linked on this PC"; results.push(out); continue; }
+        if(await fsEnsurePerm(handle)){
           await fsWriteFile(handle, safe+".filter", content);
           if(scope!=="filter") await fsWriteFile(handle, safe+".filter.meta.json", JSON.stringify(meta,null,2));
           // "Everything" used to write the SAME two files as .filter+.meta.json
@@ -30907,8 +30915,8 @@ async function webAPI(path, method="GET", body=null){
               out.fullBackup=true;
             }catch(e){ out.backupError=String(e&&e.message||e); }
           }
-          out.filterPath=loc+"/"+safe+".filter"; out.ok=true;
-        } else { downloadText(safe+".filter", content); out.filterPath="(downloaded)"; out.ok=true; }
+          out.filterPath=(handle.name||loc)+"/"+safe+".filter"; out.folder=handle.name||loc; out.ok=true;
+        } else { out.needsPerm=true; out.error="permission not granted"; }
       }catch(e){ out.error=String(e&&e.message||e); }
       results.push(out);
     }
@@ -30984,8 +30992,9 @@ window.MF_WEB = {
       };
       window._mfFetchWrapped=true;
     }
-    return loadInitialState(embeddedState);
+    return _loadExtras().then(()=>loadInitialState(embeddedState));
   },
+  extrasSnapshot, importExtras,
   fsChooseFolder, fsRestore,
   buildSetupProfile,
   get dirLinked(){ return !!_dirHandle; },
@@ -33446,6 +33455,16 @@ const BASEDATA_GENERATED='2026-12-11';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.270',changes:[
+    'Fixed Quick-Save writing to the wrong place: it checked your Multi-Location Save folders but then wrote through the single Export-folder link (MirrorFilter Backups). It now writes to EVERY linked Multi-Location Save folder with that folder\u2019s own link and scope (e.g. Path of Exile 2 = filter, MirrorFilter Backups = filter + full backup).',
+    'Quick-Save now says exactly where it saved, by folder name, and names any location it could NOT write (no folder linked on this PC, or permission not granted). If nothing linked was written it downloads and says so (browser Downloads folder).',
+    'Multi-Location Save: an entry with no folder linked on this PC no longer silently writes into a different linked folder or triggers a download; it is reported as needing a re-link.'
+  ]},
+  {v:'5.269',changes:[
+    'Full backup now carries EVERYTHING: every saved setting the tool keeps (not a fixed list of ~20), including sidebar colour mode, bulk-visual and display preferences, latest prices, the 1.0 prompt history, plus the To-Do list, Helpful Links, removed-values log, the saved default filter and the sound-folder prefix. Missing settings were why a restore on another PC came back without the coloured sidebar.',
+    'Restore (from a file or a restore point) applies every key in the backup, then reloads the page so all of it takes effect. Folder links still need a fresh pick per PC (browser security); the re-link checklist opens after the reload.',
+    'In-browser restore points skip prices and the To-Do/links extras to stay under the browser storage limit; disk/download backups include them.'
+  ]},
   {v:'5.268',changes:[
     'Added Sin\'s Lament (new 1.0 Lineage support gem) to the BaseType database, and to the new-items prompt: \u201CReview & add\u201D puts it in Gems \u203A Lineage Gems \u203A Untiered. Auto-Tier then places it by price.'
   ]},
@@ -35405,6 +35424,7 @@ async function init(){
         setTimeout(()=>toast('1.0 retired '+_ret.reduce((a,h)=>a+h.bad.length,0)+' name'+(_ret.reduce((a,h)=>a+h.bad.length,0)!==1?'s':'')+' still in your rules ('+_ret.length+' rule'+(_ret.length!==1?'s':'')+'). Retired names can stop the filter loading.','inf',{label:'Review & remove',onClick:mfRetiredApply},false,90000),2200);
       }
     }catch(e){ console.warn('[MirrorFilter] 1.0 migration skipped:',e); }
+    try{ if(S.__pendingChecklist&&S.__importedSetupProfile){ delete S.__pendingChecklist; saveState(); setTimeout(()=>{ try{ setupChecklistDialog(S.__importedSetupProfile); }catch(_){ } },900); } }catch(_){ }
     // Restore game mode from saved state
     if(S.gameMode){
       _gameMode=S.gameMode;
@@ -42735,29 +42755,33 @@ async function runMultiSave(){
   }
 }
 async function quickSave(){
-  // Was: write through the File System Access API, which hangs when the
-  // permission request never settles. Now it downloads, like Back up does.
-  // If a folder IS linked and healthy we still try that first, because
-  // writing straight to the game folder saves you moving the file.
   const btn=document.getElementById('quickSaveBtn');
+  const fname=((S.filterName||'MyFilter').replace(/[^A-Za-z0-9 _-]/g,'').trim()||'MyFilter')+'.filter';
   try{
     await saveState();
-    let wroteToFolder=false;
-    const locs=(S.multiSaveLocations||[]).filter(l=>l.handle&&l._permOK!==false);
-    if(locs.length){
-      try{
-        const d=await Promise.race([
-          API('/api/export','POST',{}),
-          new Promise(r=>setTimeout(()=>r(null),4000))   // never hang
-        ]);
-        wroteToFolder=!!(d&&d.ok);
-      }catch(_){ wroteToFolder=false; }
+    const all=S.multiSaveLocations||[];
+    const linked=all.filter(l=>l.handle);
+    const unlinked=all.filter(l=>!l.handle).map(l=>l.path||'?');
+    const ok=[],bad=[];
+    if(linked.length){
+      const d=await Promise.race([API('/api/multi-save','POST',{locations:linked}),new Promise(r=>setTimeout(()=>r(null),8000))]);
+      ((d&&d.results)||[]).forEach(r=>{ if(r.ok){ ok.push((r.folder||r.location)+(r.scope==='all'?' (filter + backup)':'')); const L=linked.find(l=>l.path===r.location); if(L)L.lastSaved=Date.now(); } else bad.push((r.location||'?')+' — '+(r.needsPerm?'permission not granted':r.error||'failed')); });
+      if(!d) bad.push('timed out');
+    } else if(window.MF_WEB&&window.MF_WEB.dirName){
+      const d=await Promise.race([API('/api/export','POST',{}),new Promise(r=>setTimeout(()=>r(null),4000))]);
+      if(d&&d.ok&&d.method==='folder') ok.push(window.MF_WEB.dirName);
     }
-    if(!wroteToFolder) downloadFilterFile();
-    else toast('Quick-saved to your linked folder','ok');
-    if(btn){btn.textContent='\u2713 Saved!';setTimeout(()=>{btn.textContent='\uD83D\uDCBE Quick-Save';},2000);}
+    unlinked.forEach(u=>bad.push(u+' — no folder linked on this PC'));
+    if(ok.length){
+      S.__lastExport=Date.now(); saveState();
+      toast('Quick-Saved '+fname+' to: '+ok.join(', ')+(bad.length?'. NOT saved to: '+bad.join('; ')+' (re-link in Resources › Multi-Location Save)':''),bad.length?'err':'ok',null,false,bad.length?14000:7000);
+    } else {
+      downloadFilterFile();
+      toast('No linked folder was written, so '+fname+' went to your browser’s Downloads folder.'+(bad.length?' Not saved to: '+bad.join('; ')+'.':'')+' Link your Path of Exile 2 folder in Resources › Multi-Location Save so Quick-Save writes there directly.','err',null,false,15000);
+    }
+    if(btn){btn.textContent=ok.length?'✓ Saved!':'⬇ Downloaded';setTimeout(()=>{btn.textContent='💾 Quick-Save';},2000);}
   }catch(e){
-    toast('Quick-Save failed \u2014 downloading instead','err');
+    toast('Quick-Save failed — downloading instead','err');
     try{ downloadFilterFile(); }catch(_){ }
   }
 }
@@ -42889,7 +42913,7 @@ function saveNamedBackup(label, snapshot){
   // restore points grew well under 1% and 8 of them still sit around 2MB.
   let snap=snapshot;
   if(!snap){
-    try{ snap=buildFullSnapshot(); }
+    try{ snap=buildFullSnapshot({noEcon:true,noExtras:true}); }
     catch(e){
       // Never let a snapshot failure mean NO backup — fall back to the old
       // minimal shape rather than throwing away the restore point entirely.
@@ -42920,27 +42944,35 @@ function _backupTimestamp(d){
   return d.getFullYear()+'-'+p(d.getMonth()+1)+'-'+p(d.getDate())+'_'+p(d.getHours())+p(d.getMinutes())+p(d.getSeconds());
 }
 function currentBackupFilename(){ return BACKUP_PREFIX+_backupTimestamp()+'.json'; }
-function buildFullSnapshot(){
-  return {
-    _kind:'mirrorfilter-full-backup', _version:(typeof CHANGELOG!=='undefined'&&CHANGELOG[0]?CHANGELOG[0].v:'?'),
-    _savedAt:new Date().toISOString(),
-    rules:S.rules, filterName:S.filterName, league:S.league,
-    sectionTree:S.sectionTree, sectionOrder:S.sectionOrder,
-    collapsedSecs:S.collapsedSecs, disabledSecs:S.disabledSecs,
-    tiers:S.tiers, theme:S.theme, econScope:S.econScope,
-    customConds:S.customConds, customBTs:S.customBTs, customSounds:S.customSounds,
-    buildToggles:S.buildToggles, uiLayout:S.uiLayout, exportPath:S.exportPath,
-    btLifecycle:S.btLifecycle, leagueFilterExport:S.leagueFilterExport,
-    // Paths + scopes only; a folder handle cannot be JSON-encoded, so these
-    // come back needing a re-link rather than silently writing nowhere.
-    multiSaveLocations:(S.multiSaveLocations||[]).map(l=>({path:l.path,scope:l.scope})),
-    __autoBackupDisk:S.__autoBackupDisk,
-    leagueFilterComments:S.leagueFilterComments,
-    // Where this filter was set up to save/back up, so a different PC can offer
-    // a re-link checklist instead of making you remember. Never restored
-    // silently — the folders always need a fresh pick (see buildSetupProfile).
-    setupProfile:(window.MF_WEB&&window.MF_WEB.buildSetupProfile)?window.MF_WEB.buildSetupProfile(S):null,
-  };
+const MF_SNAP_SKIP={__sectionCollision:1,__importedSetupProfile:1,__setupChecklistDone:1,__pendingChecklist:1};
+const MF_SNAP_META={_kind:1,_version:1,_savedAt:1,_complete:1,setupProfile:1,extras:1,multiSaveLocations:1};
+function _snapReplacer(k,v){ if(v&&typeof v==='object'&&typeof FileSystemHandle!=='undefined'&&v instanceof FileSystemHandle) return undefined; return v; }
+function buildFullSnapshot(opt){
+  opt=opt||{};
+  const out={_kind:'mirrorfilter-full-backup', _version:(typeof CHANGELOG!=='undefined'&&CHANGELOG[0]?CHANGELOG[0].v:'?'), _savedAt:new Date().toISOString(), _complete:true};
+  Object.keys(S).forEach(k=>{
+    if(MF_SNAP_SKIP[k]||MF_SNAP_META[k]) return;
+    if(opt.noEcon&&(k==='lastEconData'||k==='lastInferredKeys')) return;
+    try{ const j=JSON.stringify(S[k],_snapReplacer); if(j!==undefined) out[k]=JSON.parse(j); }catch(_){ }
+  });
+  out.multiSaveLocations=(S.multiSaveLocations||[]).map(l=>({path:l.path,scope:l.scope}));
+  out.setupProfile=(window.MF_WEB&&window.MF_WEB.buildSetupProfile)?window.MF_WEB.buildSetupProfile(S):null;
+  if(!opt.noExtras){ try{ out.extras=(window.MF_WEB&&window.MF_WEB.extrasSnapshot)?window.MF_WEB.extrasSnapshot():null; }catch(_){ } }
+  return out;
+}
+async function applyFullSnapshot(d){
+  Object.keys(d).forEach(k=>{
+    if(MF_SNAP_SKIP[k]||MF_SNAP_META[k]) return;
+    const v=d[k]; S[k]=(v&&typeof v==='object')?JSON.parse(JSON.stringify(v)):v;
+  });
+  if(d.extras&&window.MF_WEB&&window.MF_WEB.importExtras){ try{ await window.MF_WEB.importExtras(d.extras); }catch(_){ } }
+  try{ const rep=healSectionIdentity(S); S.__sectionCollision=rep.remainingCollision||false; }catch(_){ }
+  try{ syncRestoredIdentityToDOM(); }catch(_){ }
+  await saveState(true);
+}
+function mfReloadAfterRestore(msg){
+  toast(msg+' Reloading so every setting takes effect…','ok');
+  setTimeout(()=>{ try{ location.reload(); }catch(_){ } },1400);
 }
 async function writeDiskAutoBackup(reason){
   if(!S.__autoBackupDisk) return false;      // feature off
@@ -43626,30 +43658,8 @@ async function restoreBackup(idx){
   if(!await customConfirm('Restore this backup?\n\n'+new Date(b.ts).toLocaleString()+'\n'+b.ruleCount+' rules · '+(b.filterName||'')+'\n\nYour current state will be backed up first, so this is reversible.'))return;
   saveNamedBackup('pre-restore');
   const d=b.data||{};
-  if(d.rules)S.rules=JSON.parse(JSON.stringify(d.rules));
-  if(d.sectionTree)S.sectionTree=JSON.parse(JSON.stringify(d.sectionTree));
-  if(d.sectionOrder)S.sectionOrder=JSON.parse(JSON.stringify(d.sectionOrder));
-  if(d.tiers)S.tiers=JSON.parse(JSON.stringify(d.tiers));
-  if(d.disabledSecs)S.disabledSecs=JSON.parse(JSON.stringify(d.disabledSecs));
-  if(d.filterName)S.filterName=d.filterName;
-  // Everything else the snapshot carries. Guarded per key so an OLD restore
-  // point (saved before these were included) still restores cleanly — it simply
-  // leaves the current values alone rather than wiping them with undefined.
-  ['league','theme','econScope','customConds','customBTs','customSounds',
-   'buildToggles','uiLayout','exportPath','collapsedSecs','btLifecycle',
-   'leagueFilterExport','leagueFilterComments'].forEach(k=>{
-    if(d[k]!==undefined) S[k]=(typeof d[k]==='object'&&d[k]!==null)?JSON.parse(JSON.stringify(d[k])):d[k];
-  });
-  // Re-heal after restore to re-establish the collision flag correctly.
-  try{ const rep=healSectionIdentity(S); S.__sectionCollision=rep.remainingCollision||false; }catch(_){}
-  syncRestoredIdentityToDOM();          // MUST precede saveState() — see above
-  await saveState();
-  if(typeof applyTheme==='function')applyTheme(S.theme);
-  if(typeof renderList==='function')renderList();
-  if(typeof renderLeagueContent==='function')renderLeagueContent();
-  refreshBackupPanel();
-  const older=(d.customBTs===undefined&&d.theme===undefined);
-  toast(older?'Backup restored (an older restore point \u2014 it only carried rules and sections, so your other settings were left as they are).':'Backup restored \u2014 rules, sections and all settings.','ok');
+  await applyFullSnapshot(d);
+  mfReloadAfterRestore('Backup restored \u2014 everything it carried.');
 }
 // Restore from a mirrorfilter-autobackup.json (or full snapshot) the user picks
 // off disk — the counterpart to the disk auto-backup. Reversible: current state
@@ -43682,28 +43692,13 @@ async function restoreFromDiskFile(){
       const when = d._savedAt ? new Date(d._savedAt).toLocaleString() : 'unknown date';
       if(!await customConfirm('Restore from this backup?\n\nFile: '+f.name+'\nSaved: '+when+'\n'+(d.rules.length||0)+' rules · '+(d.filterName||'')+'\n\nThis replaces what\u2019s in the editor now. Your current state is backed up first, so it\u2019s reversible.'))return;
       saveNamedBackup('pre-restore');
-      const cp=k=>{ if(d[k]!==undefined) S[k]=JSON.parse(JSON.stringify(d[k])); };
-      ['rules','sectionTree','sectionOrder','collapsedSecs','disabledSecs','tiers','theme','econScope','customConds','customBTs','customSounds','buildToggles','uiLayout','exportPath','filterName','league','btLifecycle','leagueFilterExport','leagueFilterComments'].forEach(cp);
-      syncLeagueUI(); if(typeof renderLeagueContent==='function')renderLeagueContent();
-      try{ const rep=healSectionIdentity(S); S.__sectionCollision=rep.remainingCollision||false; }catch(_){}
-      // Carry over the recorded save/backup destinations as a checklist. Folder
-      // links themselves can't be restored (fresh pick required per machine),
-      // so this is offered, never applied silently.
       let scMsg='';
       if(profileHasContent(d.setupProfile)){
         S.__importedSetupProfile=d.setupProfile;
-        if(!hasAnySaveSetup()){
-          S.__setupChecklistDone=true;
-          setTimeout(()=>{ try{ setupChecklistDialog(S.__importedSetupProfile); }catch(_){} }, 600);
-          scMsg=' · saved setup found — re-link checklist opening';
-        } else { scMsg=' · saved setup recorded'; }
+        if(!hasAnySaveSetup()){ S.__setupChecklistDone=true; S.__pendingChecklist=true; scMsg=' Saved setup found \u2014 re-link checklist opens after reload.'; }
       }
-      syncRestoredIdentityToDOM();      // MUST precede saveState() — see above
-      await saveState(); if(typeof renderList==='function')renderList(); refreshBackupPanel();
-      if(typeof applyTheme==='function')applyTheme(S.theme);
-      if(typeof renderLeagueContent==='function')renderLeagueContent();
-      if(typeof renderLocationsSummary==='function')renderLocationsSummary(); if(typeof renderSaveDest==='function')renderSaveDest();
-      toast('Restored from '+f.name+' (saved '+when+')'+scMsg,'ok');
+      await applyFullSnapshot(d);
+      mfReloadAfterRestore('Restored from '+f.name+' (saved '+when+').'+scMsg+(d._complete?'':' (Older backup format: settings it didn\u2019t carry were left as they are.)'));
     };
     inp.click();
   }catch(e){ if(e&&e.name!=='AbortError') toast('Could not restore from file','err'); }
