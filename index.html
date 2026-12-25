@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.275
+  MirrorFilter Web — VERSION 5.276
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -33455,6 +33455,9 @@ const BASEDATA_GENERATED='2026-12-11';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.276',changes:[
+    'Fixed: \u201CReview & add\u201D, \u201CReview & remove\u201D and the shield-class prompt used the browser\u2019s native confirm box. If Chrome had been told to block dialogs for the site, the click silently did nothing. They now use MirrorFilter\u2019s own in-page confirmation window, which can\u2019t be blocked.'
+  ]},
   {v:'5.275',changes:[
     'Patch-notes watch now reads the new pathofexile2.com community Patch Notes (1.0.0 onward; the old forum stopped at Content Update 1.0.0). Paste the site\u2019s posts address once into the dialog\u2019s \u201CPosts address\u201D box; the worker only accepts https://pathofexile2.com addresses.',
     'Each post\u2019s full text comes in that one response, so the dialog reads up to the 6 newest unread posts at once. \u201COpen post\u201D links to the post on pathofexile2.com. Read-tracking resets cleanly when you switch source.',
@@ -43052,10 +43055,10 @@ function mfRetiredScan(){
   (S.rules||[]).forEach(r=>{ const c=r.conditions; if(!c||!Array.isArray(c.BaseType)) return; const bad=c.BaseType.filter(b=>MF_BT_RETIRED.includes(b)); if(bad.length) hits.push({r,bad}); });
   return hits;
 }
-function mfRetiredApply(){
+async function mfRetiredApply(){
   const hits=mfRetiredScan(); if(!hits.length) return;
   const lines=hits.map(h=>'  '+secPath(h.r.section)+' \u203A '+(h.r.name||'(unnamed)')+':  '+h.bad.join(', '));
-  if(!confirm('Remove these names retired in 1.0?\n\n'+lines.join('\n')+'\n\nA backup is saved first.')) return;
+  if(!await customConfirm('Remove these names retired in 1.0?\n\n'+lines.join('\n')+'\n\nA backup is saved first.')) return;
   saveNamedBackup('auto-pre-1.0-retired', JSON.parse(JSON.stringify(S)));
   let n=0, skipped=0;
   hits.forEach(h=>{ const left=h.r.conditions.BaseType.filter(b=>!MF_BT_RETIRED.includes(b)); if(!left.length){ skipped++; return; } n+=h.r.conditions.BaseType.length-left.length; h.r.conditions.BaseType=left; });
@@ -43078,10 +43081,10 @@ function mfNewScan(){
   });
   return {jobs,missing};
 }
-function mfNewApply(){
+async function mfNewApply(){
   const {jobs}=mfNewScan(); if(!jobs.length) return;
   const lines=jobs.map(j=>(j.create?'  NEW SECTION \u201C'+j.e.create.name+'\u201D (after '+j.e.create.after+', six tier rules A\u2013E + Untiered, no sound yet) \u203A Untiered:  + ':'  '+j.e.sec+' \u203A '+j.e.rule+':  + ')+(j.names.length>6?j.names.length+' names (e.g. '+j.names.slice(0,3).join(', ')+' \u2026)':j.names.join(', + ')));
-  if(!confirm('Add new 1.0 items to your rules?\n\n'+lines.join('\n')+'\n\nThey go in the section\u2019s Untiered rule, so Auto-Tier can place them by price. A backup is saved first.')) return;
+  if(!await customConfirm('Add new 1.0 items to your rules?\n\n'+lines.join('\n')+'\n\nThey go in the section\u2019s Untiered rule, so Auto-Tier can place them by price. A backup is saved first.')) return;
   saveNamedBackup('auto-pre-1.0-newitems', JSON.parse(JSON.stringify(S)));
   const done=new Set(S.__mf10Added||[]); let n=0;
   jobs.forEach(j=>{
@@ -43109,11 +43112,11 @@ function mfShieldScan(){
   (S.rules||[]).forEach(r=>{ const c=r.conditions; if(!c||!Array.isArray(c.Class)||!c.Class.includes('Shields')) return; if((c.ClassOp||'').trim()!=='=='){ skipped.push(r); return; } hits.push(r); });
   return {hits,skipped};
 }
-function mfShieldApply(){
+async function mfShieldApply(){
   const {hits,skipped}=mfShieldScan(); if(!hits.length) return;
   const bySec={}; hits.forEach(r=>{ const k=secPath(r.section); bySec[k]=(bySec[k]||0)+1; });
   const lines=Object.keys(bySec).map(k=>'  '+k+':  '+bySec[k]+' rule'+(bySec[k]!==1?'s':''));
-  if(!confirm('1.0 split Shields into Tower Shields, Crest Shields and Targes.\n\nIn '+hits.length+' rules, \u201CShields\u201D in the Class list will be replaced by those three classes (same spot in the list). Nothing else changes.\n\n'+lines.join('\n')+(skipped.length?'\n\n'+skipped.length+' rule(s) with a non-exact Class match are left alone.':'')+'\n\nA backup is saved first.')) return;
+  if(!await customConfirm('1.0 split Shields into Tower Shields, Crest Shields and Targes.\n\nIn '+hits.length+' rules, \u201CShields\u201D in the Class list will be replaced by those three classes (same spot in the list). Nothing else changes.\n\n'+lines.join('\n')+(skipped.length?'\n\n'+skipped.length+' rule(s) with a non-exact Class match are left alone.':'')+'\n\nA backup is saved first.')) return;
   saveNamedBackup('auto-pre-1.0-shields', JSON.parse(JSON.stringify(S)));
   hits.forEach(r=>{ const out=[]; r.conditions.Class.forEach(k=>{ if(k==='Shields'){ MF_NEW_SHIELD_CLASSES.forEach(n=>{ if(!out.includes(n)) out.push(n); }); } else if(!out.includes(k)) out.push(k); }); r.conditions.Class=out; });
   saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
