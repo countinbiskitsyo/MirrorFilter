@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <!--
-  MirrorFilter Web — VERSION 5.273
+  MirrorFilter Web — VERSION 5.274
   (The version shown here always matches the newest Changelog entry, which the
    app also displays live next to "Web" in the header. To confirm which build a
    given index.html is, check this line or the header in the running app.)
@@ -33455,6 +33455,11 @@ const BASEDATA_GENERATED='2026-12-11';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.274',changes:[
+    'New: Patch-notes watch. On open (at most every 3 h) MirrorFilter checks the official PoE2 Patch Notes forum through a small Cloudflare worker and shows a note when a newer post is up.',
+    'Review dialog lists the item names, renames and removals each post mentions, marked In your rules / In database, not in a rule / NEW to MirrorFilter, plus an \u201COld name is in your rules\u201D warning for renames. Buttons: Open on forum, Copy summary for Claude, Mark all read. It never edits your filter.',
+    'Resources \u203A Maintenance & Data \u203A League Content: \u201CPatch-notes watch\u201D panel with an on/off switch and \u201CCheck patch notes now\u201D. Worker URL can be changed in the dialog.'
+  ]},
   {v:'5.273',changes:[
     'PoE2 1.0.1: added Bat Idol, Essence of the Sanguar, Bloodbound Essence, Enriched Crimson Amulet and Enriched Bloodstone Amulet to the BaseType database.',
     'New-items prompt now offers Bat Idol \u2192 Idols \u203A Untiered and the two Sanguar essences \u2192 Essences \u203A Untiered (Auto-Tier then prices them). The two amulets are database-only, like Scarlet Pendant, until you decide they belong in a crafting list.'
@@ -35435,6 +35440,7 @@ async function init(){
       }
     }catch(e){ console.warn('[MirrorFilter] 1.0 migration skipped:',e); }
     try{ if(S.__pendingChecklist&&S.__importedSetupProfile){ delete S.__pendingChecklist; saveState(); setTimeout(()=>{ try{ setupChecklistDialog(S.__importedSetupProfile); }catch(_){ } },900); } }catch(_){ }
+    setTimeout(()=>{ try{ mfPatchNotesAutoCheck(); }catch(_){ } },6000);
     // Restore game mode from saved state
     if(S.gameMode){
       _gameMode=S.gameMode;
@@ -43108,6 +43114,103 @@ function mfShieldApply(){
   saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
   toast('Shields split applied to '+hits.length+' rule'+(hits.length!==1?'s':'')+'.','ok');
 }
+const MF_PN_DEFAULT_WORKER='https://mirrorfilter-patchnotes.adamandlisag.workers.dev';
+function mfPnWorker(){ return (S.patchNotesWorker||MF_PN_DEFAULT_WORKER).replace(/\/+$/,''); }
+async function mfPnGet(q){
+  const rf=window._realFetch||window.fetch;
+  const ctl=new AbortController(); const t=setTimeout(()=>ctl.abort(),12000);
+  try{ const r=await rf(mfPnWorker()+q,{signal:ctl.signal}); const j=await r.json().catch(()=>({ok:false,error:'HTTP '+r.status})); if(!j.ok) throw new Error(j.error||('HTTP '+r.status)); return j; }
+  finally{ clearTimeout(t); }
+}
+function mfPnExtract(text,title){
+  let end=text.search(/\nPosted by/); if(end<0) end=text.length;
+  let start=title?text.lastIndexOf(title,end):-1; if(start<0) start=0;
+  const lines=text.slice(start,end).split('\n').map(l=>l.replace(/^[•\-*]\s*/,'').replace(/^\((?:new|removed)\)\s*/i,'').trim()).filter(Boolean);
+  const NOTNAME=/support|unique|skill|gem|keystone|passive|ascendancy|class|map|monster|boss|shrine|area|mod|atlas|league/i;
+  const items=[],renames=[],removed=[],other=[],seen=new Set();
+  const nm=s=>(s||'').replace(/[.\s]+$/,'').replace(/^the\s+/i,'').trim();
+  const ok=s=>s&&s.length<=45&&/^[A-Z0-9]/.test(s)&&!/[:;]/.test(s);
+  const add=(arr,o,key)=>{ if(seen.has(key)) return; seen.add(key); arr.push(o); };
+  lines.forEach(l=>{
+    let m;
+    if((m=l.match(/^(?:Added\s+(?:a|an|two|three|\d+)?\s*)?New\s+([A-Za-z' ]{2,30}?):\s*(.+?)\.?\s*(?:\(previously\s+([^)]+)\))?\.?$/i))){
+      const kind=m[1].trim(),name=nm(m[2]); if(!ok(name)) return;
+      const prev=(m[3]&&ok(nm(m[3])))?nm(m[3]):'';
+      if(NOTNAME.test(kind)) add(other,{name:name+(prev?' (was '+prev+')':''),kind},'o:'+name); else { add(items,{name,kind},'i:'+name); if(prev) add(renames,{from:prev,to:name,kind},'r:'+name); }
+      return;
+    }
+    if((m=l.match(/Added the ([A-Z][\w'’ -]{2,40}?),\s+a new\s+([A-Za-z ]{2,30})/))){ const name=nm(m[1]); if(ok(name)) add(items,{name,kind:m[2].replace(/\s+reward$/i,'').trim()},'i:'+name); return; }
+    if((m=l.match(/^(.+?):\s*Has been renamed to (.+?)\.?$/i))){ const a=nm(m[1]),b=nm(m[2]); if(ok(a)&&ok(b)) add(other,{name:b+' (was '+a+')',kind:'renamed'},'o:'+b); return; }
+    if((m=l.match(/^(.+?) has been (?:replaced (?:with|by)|renamed to) (.+?)\.?$/i))){ const a=nm(m[1]),b=nm(m[2]); if(ok(a)&&ok(b)) add(renames,{from:a,to:b},'r:'+b); return; }
+    if((m=l.match(/^(.+?) replaced (.+?)\.?$/))){ const a=nm(m[1]),b=nm(m[2]); if(ok(a)&&ok(b)) add(renames,{from:b,to:a},'r:'+a); return; }
+    if((m=l.match(/^(.+?) (?:can no longer be obtained|has been removed|can no longer drop)\.?$/i))){ const a=nm(m[1]); if(ok(a)) add(removed,{name:a},'x:'+a); }
+  });
+  return {items,renames,removed,other};
+}
+function mfPnStatus(name){
+  const inRules=S.rules.some(r=>((r.conditions||{}).BaseType||[]).includes(name));
+  const inDb=(typeof ALL_BASETYPES!=='undefined')&&ALL_BASETYPES.includes(name);
+  return inRules?{t:'In your rules',c:'#5aff7a'}:inDb?{t:'In database, not in a rule',c:'#c8c860'}:{t:'NEW to MirrorFilter',c:'#ff7a5a'};
+}
+async function mfPatchNotesDialog(){
+  const ov=document.createElement('div'); ov.className='moverlay';
+  const box=document.createElement('div');
+  box.style.cssText='background:var(--panel);border:1px solid var(--border2);border-radius:var(--radius);box-shadow:0 8px 30px rgba(0,0,0,.7);width:min(760px,94vw);max-height:86vh;display:flex;flex-direction:column;padding:16px';
+  box.innerHTML='<div style="font-size:15px;font-weight:700;color:var(--accent);margin-bottom:4px">📰 PoE2 patch notes</div>'
+    +'<div style="font-size:11.5px;color:var(--text3);margin-bottom:10px">Read from the official Patch Notes forum through your worker. Nothing is changed automatically: names marked <b>NEW to MirrorFilter</b> or <b>not in a rule</b> are for you to review.</div>'
+    +'<div id="pnBody" style="overflow-y:auto;flex:1;font-size:12.5px;line-height:1.45">Checking…</div>'
+    +'<div style="display:flex;gap:6px;align-items:center;margin-top:10px;flex-wrap:wrap">'
+    +'<input id="pnWorker" type="text" value="'+esc(mfPnWorker())+'" style="flex:1;min-width:220px;background:var(--bg);border:1px solid var(--border2);color:var(--text);padding:5px 7px;border-radius:var(--radius);font-size:11px" data-tip="Patch-notes worker URL">'
+    +'<button class="tb-btn sec" id="pnCopy">Copy summary for Claude</button><button class="tb-btn sec" id="pnRead">Mark all read</button><button class="tb-btn primary" id="pnClose">Close</button></div>';
+  ov.appendChild(box); document.body.appendChild(ov); requestAnimationFrame(()=>ov.classList.add('open'));
+  const close=()=>{ ov.classList.remove('open'); setTimeout(()=>ov.remove(),200); };
+  box.querySelector('#pnClose').onclick=close;
+  ov.addEventListener('keydown',e=>{ if(e.key==='Escape') close(); });
+  box.querySelector('#pnWorker').onchange=e=>{ const v=e.target.value.trim(); S.patchNotesWorker=(v&&v!==MF_PN_DEFAULT_WORKER)?v:undefined; saveState(); mfPatchNotesDialog(); close(); };
+  const body=box.querySelector('#pnBody'); let summary=''; let newest=null;
+  try{
+    const lst=await mfPnGet('');
+    const th=lst.threads||[]; if(!th.length){ body.textContent='The forum returned no patch-note threads.'; return; }
+    newest=th[0].id;
+    const seen=+S.__pnSeenId||0;
+    let show=th.filter(t=>+t.id>seen).slice(0,5); if(!show.length) show=th.slice(0,1);
+    body.innerHTML='';
+    for(const t of show){
+      const sec=document.createElement('div'); sec.style.cssText='border:1px solid var(--border2);border-radius:var(--radius);padding:9px;margin-bottom:9px';
+      sec.innerHTML='<div style="display:flex;justify-content:space-between;gap:8px"><b>'+esc(t.title)+'</b><a href="'+esc(t.url)+'" target="_blank" rel="noopener" style="color:var(--accent);white-space:nowrap">Open on forum ↗</a></div><div class="pnRes" style="margin-top:6px;color:var(--text3)">Reading…</div>';
+      body.appendChild(sec);
+      const res=sec.querySelector('.pnRes');
+      try{
+        const d=await mfPnGet('?thread='+t.id); const x=mfPnExtract(d.text||'',t.title);
+        let h='', s='\n## '+t.title+'\n'+t.url+'\n';
+        const row=(a,b,st)=>'<tr><td style="padding:2px 8px 2px 0">'+esc(a)+'</td><td style="padding:2px 8px;color:var(--text3)">'+esc(b)+'</td><td style="padding:2px 0;color:'+st.c+'">'+st.t+'</td></tr>';
+        if(x.items.length){ h+='<div style="margin-top:4px;color:var(--text)">Item names</div><table>'+x.items.map(i=>row(i.name,i.kind,mfPnStatus(i.name))).join('')+'</table>'; s+='Items: '+x.items.map(i=>i.name+' ['+i.kind+'] ('+mfPnStatus(i.name).t+')').join('; ')+'\n'; }
+        if(x.renames.length){ h+='<div style="margin-top:6px;color:var(--text)">Renamed</div><table>'+x.renames.map(r=>{ const old=S.rules.some(q=>((q.conditions||{}).BaseType||[]).includes(r.from)); return row(r.from+' → '+r.to,r.kind||'',old?{t:'Old name is in your rules',c:'#ff7a5a'}:mfPnStatus(r.to)); }).join('')+'</table>'; s+='Renames: '+x.renames.map(r=>r.from+' -> '+r.to).join('; ')+'\n'; }
+        if(x.removed.length){ h+='<div style="margin-top:6px;color:var(--text)">Removed / no longer obtainable</div><table>'+x.removed.map(r=>{ const inR=S.rules.some(q=>((q.conditions||{}).BaseType||[]).includes(r.name)); return row(r.name,'',inR?{t:'In your rules',c:'#ff7a5a'}:{t:'Not in your rules',c:'#5aff7a'}); }).join('')+'</table>'; s+='Removed: '+x.removed.map(r=>r.name).join('; ')+'\n'; }
+        if(x.other.length){ h+='<div style="margin-top:6px;color:var(--text3)">Not filtered by name ('+x.other.length+'): '+esc(x.other.map(o=>o.name+' ['+o.kind+']').join(', '))+'</div>'; }
+        if(!h) h='<span style="color:var(--text3)">No item names, renames or removals found. Open the post to read it in full.</span>';
+        res.style.color=''; res.innerHTML=h; summary+=s;
+      }catch(e){ res.innerHTML='<span style="color:#ff7a5a">Could not read this post: '+esc(e.message)+'</span>'; }
+    }
+  }catch(e){
+    body.innerHTML='<span style="color:#ff7a5a">Could not reach the patch-notes worker ('+esc(e.message)+').</span><div style="margin-top:6px;color:var(--text3)">Check the worker URL below, or that the worker is deployed. Patch notes list: <a href="https://www.pathofexile.com/forum/view-forum/2212" target="_blank" rel="noopener" style="color:var(--accent)">official forum ↗</a></div>';
+  }
+  box.querySelector('#pnCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText('PoE2 patch notes check (MirrorFilter)'+summary); toast('Summary copied \u2014 paste it to Claude','ok'); }catch(_){ toast('Could not copy','err'); } };
+  box.querySelector('#pnRead').onclick=()=>{ if(newest){ S.__pnSeenId=newest; saveState(); toast('Marked as read','ok'); } close(); };
+}
+async function mfPatchNotesAutoCheck(){
+  if(S.patchNotesOff) return;
+  const now=Date.now(); if(S.__pnLastCheck&&now-S.__pnLastCheck<3*3600e3) return;
+  try{
+    const lst=await mfPnGet(''); S.__pnLastCheck=now;
+    const th=lst.threads||[]; if(!th.length){ saveState(); return; }
+    const top=th[0];
+    if(!S.__pnSeenId){ S.__pnSeenId=top.id; saveState(); toast('Patch-notes watch is on. Latest post: '+top.title+'. You\u2019ll get a note here when a newer one appears.','inf',{label:'Review',onClick:mfPatchNotesDialog},false,9000); return; }
+    const fresh=th.filter(t=>+t.id>+S.__pnSeenId);
+    saveState();
+    if(fresh.length) toast('New PoE2 patch notes: '+fresh.map(t=>t.title).slice(0,3).join(', ')+'. Review the item names before your next export.','inf',{label:'Review',onClick:mfPatchNotesDialog},false,20000);
+  }catch(e){ try{ console.warn('[MirrorFilter] patch-notes check failed:',e.message); }catch(_){ } }
+}
 function findUnknownBaseTypes(){
   const known=knownBaseTypeSet();
   const disabledSecs=S.disabledSecs||{};
@@ -43222,6 +43325,12 @@ function renderLeagueContent(){
       +'<div style="font-size:11.5px;color:var(--text2);line-height:1.5;margin-bottom:7px">Checks every BaseType in your shipping rules against the database. A name PoE2 doesn\u2019t recognise stops the whole filter loading, so run this after a patch — exporting warns you automatically too.</div>'
       +'<button class="sh-btn" onclick="renderBaseTypeCheck()" data-tip="Scan all enabled rules for BaseTypes not in the database">Run check</button>'
       +'<div id="lcCheckResult" style="margin-top:8px"></div>'
+    +'</div>'
+    +'<div style="margin-top:14px;padding-top:10px;border-top:1px solid var(--border2)">'
+      +'<div style="font-size:12.5px;font-weight:700;color:var(--accent);margin-bottom:5px">📰 Patch-notes watch</div>'
+      +'<div style="font-size:11.5px;color:var(--text2);line-height:1.5;margin-bottom:7px">When you open MirrorFilter (at most every 3 hours) it checks the official PoE2 Patch Notes forum and tells you when a new post is up, listing the item names, renames and removals it mentions and whether each is in your rules or the database. It never changes your filter.</div>'
+      +'<label style="display:flex;gap:6px;align-items:center;font-size:12px;margin-bottom:7px"><input type="checkbox" '+(S.patchNotesOff?'':'checked')+' onchange="S.patchNotesOff=!this.checked;saveState()" style="accent-color:var(--accent)">Check automatically on open</label>'
+      +'<button class="sh-btn" onclick="mfPatchNotesDialog()" data-tip="Read the latest patch-note posts now">Check patch notes now</button>'
     +'</div>';
 
   // Populate suggestions from the real database so names can't be typo'd.
