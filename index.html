@@ -32192,7 +32192,7 @@ function reportDuplicateRules(){
 // compares the patch the data was built for against the patch it is running
 // as, and says so without being asked.
 function basedataIsStale(){
-  try{ return String(BASEDATA_PATCH)!==String(GAME_PATCH_BASELINE); }catch(_){ return false; }
+  try{ const mm=v=>String(v).split('.').slice(0,2).join('.'); return mm(BASEDATA_PATCH)!==mm(GAME_PATCH_BASELINE); }catch(_){ return false; }
 }
 function basedataCount(){
   try{ return Object.keys(window.__MF_BASEDATA__||{}).length; }catch(_){ return 0; }
@@ -33446,7 +33446,7 @@ function partitionTodoItems(){
 // while the game alignment only moves when items are actually added/removed.
 // Alignment means "the items audited for this patch are in" — see Resources
 // -> League Content for the known gaps.
-const GAME_PATCH_BASELINE='1.0.0';
+const GAME_PATCH_BASELINE='1.0.1';
 // The patch the embedded __MF_BASEDATA__ table was generated under. When
 // GAME_PATCH_BASELINE moves past this, the base data is stale and the
 // Base Item Data panel says so. Update BOTH when pasting a new table.
@@ -33455,6 +33455,11 @@ const BASEDATA_GENERATED='2026-12-11';
 const GAME_PATCH_LEAGUE='Conquerors of Wraeclast';
 
 const CHANGELOG=[
+  {v:'5.277',changes:[
+    'Fixed: \u201CReview & add\u201D did nothing. When a section\u2019s Untiered rule had no BaseType list yet (your Essences \u203A Untiered), the startup toast counted its items but the click skipped that rule. The click now creates the list and adds the names; if there is truly nothing to add it says so instead of staying silent.',
+    'Header: \u201Ccurrent with PoE2 patch 1.0.0\u201D is now \u201Cdata for PoE2 1.0.1 \u00b7 latest: <newest patch-notes post>\u201D. The second half fills itself from the patch-notes watch. It turns amber with \u26A0 when a recent post names an item the database doesn\u2019t have yet; hover for the names, click to open the patch notes.',
+    'Database alignment moved to 1.0.1 (Bat Idol, Sanguar essences, Enriched amulets were added in 5.273). The \u201Cbase data is stale\u201D warning now only fires on a content patch (1.0 \u2192 1.1), not on hotfixes covered by the hand lists.'
+  ]},
   {v:'5.276',changes:[
     'Fixed: \u201CReview & add\u201D, \u201CReview & remove\u201D and the shield-class prompt used the browser\u2019s native confirm box. If Chrome had been told to block dialogs for the site, the click silently did nothing. They now use MirrorFilter\u2019s own in-page confirmation window, which can\u2019t be blocked.'
   ]},
@@ -35390,13 +35395,7 @@ async function init(){
       }
       // Separate chip for the GAME patch, so the two can never be mistaken for
       // each other. Tinted differently on purpose.
-      const gEl=document.getElementById('mfGameVerLabel');
-      if(gEl&&typeof GAME_PATCH_BASELINE!=='undefined'){
-        gEl.textContent='\u00b7 current with PoE2 patch '+GAME_PATCH_BASELINE;
-        gEl.style.color='var(--accent)';
-        gEl.style.opacity='.85';
-        gEl.setAttribute('data-tip','THE GAME\u2019s patch this tool is current with: PoE2 '+GAME_PATCH_BASELINE+(typeof GAME_PATCH_LEAGUE!=='undefined'?' ('+GAME_PATCH_LEAGUE+')':'')+'. If the live game is ahead of this, items added or removed since then may be missing or stale \u2014 and an item the game no longer recognises stops the whole filter loading. See Resources \u2192 League Content.');
-      }
+      mfRenderGameVer();
     }catch(_){}
     await window.MF_WEB.install(window.__MF_SEED__);
     await window.MF_WEB.fsRestore();
@@ -43076,13 +43075,14 @@ function mfNewScan(){
       const src=(S.rules||[]).filter(r=>secPath(r.section)===e.create.clone);
       if(src.length===6&&!(S.sectionTree||[]).some(n=>n.name===e.create.name)){ jobs.push({rule:null,e,names,create:true}); return; }
     }
-    if(!rule||!rule.conditions||!Array.isArray(rule.conditions.BaseType)){ missing.push(e); return; }
+    if(!rule||!rule.conditions){ missing.push(e); return; }
     jobs.push({rule,e,names});
   });
   return {jobs,missing};
 }
 async function mfNewApply(){
-  const {jobs}=mfNewScan(); if(!jobs.length) return;
+  const {jobs,missing}=mfNewScan();
+  if(!jobs.length){ toast(missing.length?'Nothing to add: the target rule is missing ('+missing.map(e=>e.sec+' \u203A '+e.rule).join(', ')+').':'Nothing to add \u2014 every new item is already in your rules.',missing.length?'err':'ok'); return; }
   const lines=jobs.map(j=>(j.create?'  NEW SECTION \u201C'+j.e.create.name+'\u201D (after '+j.e.create.after+', six tier rules A\u2013E + Untiered, no sound yet) \u203A Untiered:  + ':'  '+j.e.sec+' \u203A '+j.e.rule+':  + ')+(j.names.length>6?j.names.length+' names (e.g. '+j.names.slice(0,3).join(', ')+' \u2026)':j.names.join(', + ')));
   if(!await customConfirm('Add new 1.0 items to your rules?\n\n'+lines.join('\n')+'\n\nThey go in the section\u2019s Untiered rule, so Auto-Tier can place them by price. A backup is saved first.')) return;
   saveNamedBackup('auto-pre-1.0-newitems', JSON.parse(JSON.stringify(S)));
@@ -43101,7 +43101,8 @@ async function mfNewApply(){
       if(!S.collapsedSecs) S.collapsedSecs={}; S.collapsedSecs[newId]=false;
       syncSecOrder();
     }
-    j.names.forEach(x=>{ j.rule.conditions.BaseType.push(x); done.add(x); n++; });
+    const c=j.rule.conditions; if(!Array.isArray(c.BaseType)) c.BaseType=[]; if(!c.BaseTypeOp) c.BaseTypeOp='==';
+    j.names.forEach(x=>{ if(!c.BaseType.includes(x)) c.BaseType.push(x); done.add(x); n++; });
   });
   S.__mf10Added=[...done];
   saveState(); renderList(); try{ renderEditor(byId(activeId)); }catch(_){}
@@ -43207,6 +43208,7 @@ async function mfPatchNotesDialog(){
     const th=await mfPnList();
     if(!th.length){ body.textContent='No patch-note posts found.'; return; }
     newest=th[0].id;
+    S.__pnLatest={id:th[0].id,title:th[0].title,names:S.patchNotesSource?mfPnNamesOf(th):[],checked:Date.now()}; saveState(); try{ mfRenderGameVer(); }catch(_){ }
     const seen=mfPnSeen();
     let show=th.filter(t=>+t.id>seen).slice(0,6); if(!show.length) show=th.slice(0,1);
     body.innerHTML=(!S.patchNotesSource?'<div style="color:#ffbe3c;margin-bottom:8px">Reading the old pathofexile.com forum, which stopped at Content Update 1.0.0. Paste the pathofexile2.com posts address below to get 1.0.0b and later.</div>':'')
@@ -43235,6 +43237,24 @@ async function mfPatchNotesDialog(){
   box.querySelector('#pnCopy').onclick=async()=>{ try{ await navigator.clipboard.writeText('PoE2 patch notes check (MirrorFilter)'+summary); toast('Summary copied \u2014 paste it to Claude','ok'); }catch(_){ toast('Could not copy','err'); } };
   box.querySelector('#pnRead').onclick=()=>{ if(newest){ mfPnMarkSeen(newest); toast('Marked as read','ok'); } close(); };
 }
+function mfPnNamesOf(th){
+  const out=[]; th.slice(0,6).forEach(t=>{ try{ const x=mfPnExtract(t.text||'',t.title); x.items.forEach(i=>out.push(i.name)); x.renames.forEach(r=>out.push(r.to)); }catch(_){ } });
+  return [...new Set(out)];
+}
+function mfRenderGameVer(){
+  const gEl=document.getElementById('mfGameVerLabel'); if(!gEl||typeof GAME_PATCH_BASELINE==='undefined') return;
+  const L=S.__pnLatest||null;
+  const db=(typeof ALL_BASETYPES!=='undefined')?new Set(ALL_BASETYPES):new Set();
+  const miss=L?(L.names||[]).filter(n=>!db.has(n)):[];
+  const latest=L&&L.title?L.title.replace(/\s*[\u2014\-:]\s*Path of Exile 2.*$/i,'').replace(/\s*Patch Notes$/i,''):'';
+  gEl.textContent='\u00b7 data for PoE2 '+GAME_PATCH_BASELINE+(latest?' \u00b7 latest: '+latest:'')+(miss.length?' \u26A0':'');
+  gEl.style.color=miss.length?'#ffbe3c':'var(--accent)'; gEl.style.opacity=miss.length?'1':'.85';
+  gEl.style.cursor=L?'pointer':''; gEl.onclick=L?()=>mfPatchNotesDialog():null;
+  gEl.setAttribute('data-tip','Database: item names audited for PoE2 '+GAME_PATCH_BASELINE+(typeof GAME_PATCH_LEAGUE!=='undefined'?' ('+GAME_PATCH_LEAGUE+')':'')+'.'
+    +(L?' Latest patch-notes post: '+L.title+(L.checked?' (checked '+new Date(L.checked).toLocaleString()+')':'')+'.':' Turn on the patch-notes watch (Resources \u2192 League Content) to see the latest post here.')
+    +(miss.length?' \u26A0 Named in recent patch notes but not in the database yet: '+miss.join(', ')+'. Click to review, then send them to Claude.':(L?' Every item named in the recent posts is in the database.':''))
+    +' Click to open the patch notes.');
+}
 async function mfPatchNotesAutoCheck(){
   if(S.patchNotesOff) return;
   const now=Date.now(); if(S.__pnLastCheck&&now-S.__pnLastCheck<3*3600e3) return;
@@ -43242,6 +43262,8 @@ async function mfPatchNotesAutoCheck(){
     const th=await mfPnList(); S.__pnLastCheck=now;
     if(!th.length){ saveState(); return; }
     const top=th[0], seen=mfPnSeen();
+    S.__pnLatest={id:top.id,title:top.title,names:S.patchNotesSource?mfPnNamesOf(th):[],checked:now};
+    try{ mfRenderGameVer(); }catch(_){ }
     if(!seen){ mfPnMarkSeen(top.id); toast('Patch-notes watch is on. Latest post: '+top.title+'. You\u2019ll get a note here when a newer one appears.','inf',{label:'Review',onClick:mfPatchNotesDialog},false,9000); return; }
     const fresh=th.filter(t=>+t.id>seen);
     saveState();
